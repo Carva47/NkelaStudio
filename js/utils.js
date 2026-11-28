@@ -150,9 +150,10 @@
    * @param {string[]}    categorias - lista de categorias (sem repetidas)
    * @param {Function}    aoEscolher - função chamada com a categoria escolhida
    */
-  function criarFiltros(contentor, categorias, aoEscolher) {
+  function criarFiltros(contentor, categorias, aoEscolher, semTodos) {
     contentor.replaceChildren();
-    ['Todos'].concat(categorias).forEach(function (categoria, indice) {
+    // Com semTodos = true não há o botão "Todos": a primeira categoria fica activa
+    (semTodos ? categorias : ['Todos'].concat(categorias)).forEach(function (categoria, indice) {
       const botao = criar('button', {
         class: 'filtro',
         type: 'button',

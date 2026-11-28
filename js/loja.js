@@ -279,8 +279,9 @@
   produtos.forEach(function (produto) {
     if (categoriasLoja.indexOf(produto.categoria) === -1) categoriasLoja.push(produto.categoria);
   });
-  U.criarFiltros(filtrosLoja, categoriasLoja, mostrarProdutos);
-  mostrarProdutos('Todos');
+  // Sem o botão "Todos": a loja abre na primeira categoria
+  U.criarFiltros(filtrosLoja, categoriasLoja, mostrarProdutos, true);
+  mostrarProdutos(categoriasLoja[0]);
 
 
   /* ======================================================================
