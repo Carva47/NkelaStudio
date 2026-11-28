@@ -82,7 +82,10 @@
   });
 
   /* Título do separador do navegador e ano do rodapé */
-  document.title = config.nome + ' | Fotografia e Vídeo';
+  // Páginas com título próprio (ex.: galeria.html) marcam o <body> com data-titulo-proprio
+  if (!document.body.hasAttribute('data-titulo-proprio')) {
+    document.title = config.nome + ' | Fotografia e Vídeo';
+  }
   document.querySelectorAll('[data-ano]').forEach(function (el) {
     el.textContent = new Date().getFullYear();
   });

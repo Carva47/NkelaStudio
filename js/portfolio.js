@@ -3,10 +3,10 @@
    --------------------------------------------------------------------------
    Responsável por:
      1. Abas "Fotografia | Vídeo" (com navegação por setas do teclado)
-     2. Cartões das categorias de fotografia (um cartão por categoria)
-     3. Galeria: ao clicar num cartão abre-se uma grelha com todas as fotos da categoria
-     4. Lightbox: ampliar uma foto da galeria, navegar com setas/teclado/deslize no telemóvel
-     5. Janela de vídeo (YouTube ou ficheiro próprio)
+     2. Blocos das categorias de fotografia (3 fotos de amostra + ligação à galeria)
+     3. Vídeos: cartões e janela de reprodução (YouTube ou ficheiro próprio)
+   As galerias completas de cada categoria ficam na página galeria.html
+   (ver js/galeria.js); aqui mostramos só 3 fotos de amostra por categoria.
    ========================================================================== */
 
 (function () {
@@ -20,27 +20,12 @@
   const abas = Array.from(document.querySelectorAll('[role="tab"][data-aba]'));
   const gradeFotos = document.getElementById('grade-fotos');
   const gradeVideos = document.getElementById('grade-videos');
-  const galeria = document.getElementById('galeria');
-  const galeriaTitulo = document.getElementById('galeria-titulo');
-  const galeriaContagem = document.getElementById('galeria-contagem');
-  const galeriaGrade = document.getElementById('galeria-grade');
-
-  const lightbox = document.getElementById('lightbox');
-  const lbImagem = document.getElementById('lightbox-imagem');
-  const lbTitulo = document.getElementById('lightbox-titulo');
-  const lbCategoria = document.getElementById('lightbox-categoria');
-  const lbContador = document.getElementById('lightbox-contador');
 
   const modalVideo = document.getElementById('modal-video');
   const modalVideoCorpo = document.getElementById('modal-video-corpo');
 
   /* Se a página não tiver portfólio, não fazemos nada (evita erros) */
   if (!gradeFotos || !gradeVideos) return;
-
-  /* ----- Estado: o que está a ser mostrado neste momento ----- */
-  let fotosVisiveis = [];                  // Fotos da categoria aberta na galeria
-  let indiceAtual = 0;                     // Posição da foto aberta no lightbox
-
 
   /* ======================================================================
      1. ABAS
@@ -98,111 +83,34 @@
   }
 
   categorias.forEach(function (categoria) {
-    // Cada cartão é um <button>: pode ser usado com rato, toque e teclado.
-    // A capa do cartão é a primeira foto da categoria.
-    const cartao = U.criar('button', {
-      class: 'cartao-obra cartao-obra--categoria',
-      type: 'button',
-      'aria-label': 'Abrir a galeria ' + categoria.nome + ' (' + textoContagem(categoria.fotos.length) + ')'
-    }, [
-      U.criar('div', { class: 'cartao-obra__media' }, [
-        U.criarImagem(categoria.fotos[0].imagem, categoria.nome),
-        U.criar('div', { class: 'cartao-obra__legenda' }, [
-          U.criar('p', { class: 'cartao-obra__categoria', texto: textoContagem(categoria.fotos.length) }),
-          U.criar('h3', { class: 'cartao-obra__titulo', texto: categoria.nome })
-        ])
-      ])
-    ]);
-    cartao.addEventListener('click', function () { abrirGaleria(categoria); });
-    gradeFotos.appendChild(cartao);
-  });
-
-
-  /* ======================================================================
-     3. GALERIA DA CATEGORIA
-     ====================================================================== */
-
-  /** Abre a janela com as miniaturas de todas as fotos da categoria */
-  function abrirGaleria(categoria) {
-    fotosVisiveis = categoria.fotos;
-    galeriaTitulo.textContent = categoria.nome;
-    galeriaContagem.textContent = textoContagem(categoria.fotos.length);
-    galeriaGrade.replaceChildren();
-
-    categoria.fotos.forEach(function (foto, posicao) {
-      const miniatura = U.criar('button', {
-        class: 'galeria__foto',
-        type: 'button',
-        'aria-label': 'Ampliar: ' + foto.titulo
-      }, [ U.criarImagem(foto.imagem, foto.titulo) ]);
-      miniatura.addEventListener('click', function () { abrirLightbox(posicao); });
-      galeriaGrade.appendChild(miniatura);
+    // Cada bloco é uma ligação (<a>) para a página da galeria dessa categoria.
+    // Mostra 3 fotos de amostra: uma grande à esquerda e duas pequenas à direita.
+    const amostras = categoria.fotos.slice(0, 3).map(function (foto, posicao) {
+      return U.criar('span', { class: 'cartao-categoria__foto cartao-categoria__foto--' + (posicao + 1) }, [
+        U.criarImagem(U.miniatura(foto.imagem), posicao === 0 ? categoria.nome : '')
+      ]);
     });
 
-    galeria.scrollTop = 0;
-    U.abrirDialogo(galeria);
-  }
-
-  U.ligarDialogo(galeria);
+    const bloco = U.criar('a', {
+      class: 'cartao-categoria',
+      href: 'galeria.html?categoria=' + U.slug(categoria.nome),
+      'aria-label': 'Ver a galeria ' + categoria.nome + ' (' + textoContagem(categoria.fotos.length) + ')'
+    }, [
+      U.criar('span', { class: 'cartao-categoria__amostras' }, amostras),
+      U.criar('span', { class: 'cartao-categoria__legenda' }, [
+        U.criar('span', {}, [
+          U.criar('h3', { class: 'cartao-categoria__titulo', texto: categoria.nome }),
+          U.criar('span', { class: 'cartao-categoria__contagem', texto: textoContagem(categoria.fotos.length) })
+        ]),
+        U.criar('span', { class: 'cartao-categoria__ver', texto: 'Ver galeria →' })
+      ])
+    ]);
+    gradeFotos.appendChild(bloco);
+  });
 
 
   /* ======================================================================
-     4. LIGHTBOX (foto ampliada)
-     ====================================================================== */
-
-  /** Mostra no lightbox a foto na posição indicada (volta ao início/fim se passar) */
-  function mostrarNoLightbox(posicao) {
-    const total = fotosVisiveis.length;
-    indiceAtual = (posicao + total) % total; // O "%" faz a volta ao chegar ao fim
-    const foto = fotosVisiveis[indiceAtual];
-
-    lbImagem.src = foto.imagem;
-    lbImagem.alt = foto.titulo;
-    lbTitulo.textContent = foto.titulo;
-    lbCategoria.textContent = foto.categoria;
-    lbContador.textContent = (indiceAtual + 1) + ' / ' + total;
-  }
-
-  function abrirLightbox(posicao) {
-    mostrarNoLightbox(posicao);
-    U.abrirDialogo(lightbox);
-  }
-
-  /* O lightbox abre POR CIMA da galeria. Quando fecha, a galeria continua aberta,
-     por isso voltamos a bloquear a rolagem da página (o "close" tinha-a libertado). */
-  U.ligarDialogo(lightbox, function () {
-    if (galeria.open) document.documentElement.style.overflow = 'hidden';
-  });
-
-  document.getElementById('lightbox-anterior').addEventListener('click', function () {
-    mostrarNoLightbox(indiceAtual - 1);
-  });
-  document.getElementById('lightbox-seguinte').addEventListener('click', function () {
-    mostrarNoLightbox(indiceAtual + 1);
-  });
-
-  /* Teclado: setas esquerda/direita mudam de foto (Esc fecha, nativo do <dialog>) */
-  lightbox.addEventListener('keydown', function (evento) {
-    if (evento.key === 'ArrowLeft')  mostrarNoLightbox(indiceAtual - 1);
-    if (evento.key === 'ArrowRight') mostrarNoLightbox(indiceAtual + 1);
-  });
-
-  /* Telemóvel: deslizar o dedo para o lado muda de foto */
-  let toqueInicioX = null;
-  lightbox.addEventListener('touchstart', function (evento) {
-    toqueInicioX = evento.changedTouches[0].clientX;
-  }, { passive: true });
-  lightbox.addEventListener('touchend', function (evento) {
-    if (toqueInicioX === null) return;
-    const diferenca = evento.changedTouches[0].clientX - toqueInicioX;
-    toqueInicioX = null;
-    if (Math.abs(diferenca) < 50) return; // Movimento pequeno demais: ignora
-    mostrarNoLightbox(indiceAtual + (diferenca < 0 ? 1 : -1));
-  }, { passive: true });
-
-
-  /* ======================================================================
-     3 e 5. VÍDEOS: CARTÕES E JANELA DE REPRODUÇÃO
+     3. VÍDEOS: CARTÕES E JANELA DE REPRODUÇÃO
      ====================================================================== */
 
   videos.forEach(function (video) {

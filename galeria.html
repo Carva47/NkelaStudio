@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <!-- ======================================================================
+       galeria.html — PÁGINA DA GALERIA DE UMA CATEGORIA
+       Mostra todas as fotografias de uma categoria (ex.: Casamentos).
+       A categoria vem do endereço: galeria.html?categoria=casamentos
+       O conteúdo é criado por js/galeria.js a partir da lista em js/dados.js.
+       ====================================================================== -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galeria | Nkela Studios</title>
+  <meta name="description" content="Galeria de fotografias do Nkela Studios.">
+  <meta name="theme-color" content="#803e1e">
+  <link rel="icon" type="image/png" href="img/marca/favicon.png">
+
+    <!-- Botão flutuante do WhatsApp (sempre visível, lado direito, mais abaixo no ecrã).
+       O texto "Fale connosco" aparece ao passar o rato / dar foco (ver css/componentes.css). -->
+  <a class="whatsapp-flutuante" data-link="whatsapp" target="_blank" rel="noopener noreferrer"
+     aria-label="Falar connosco no WhatsApp">
+    <span class="whatsapp-flutuante__rotulo">Fale connosco</span>
+    <span class="whatsapp-flutuante__icone"><img src="img/icones/whatsapp-branco.png" alt="" width="32" height="32"></span>
+  </a>
+
+  <script>document.documentElement.classList.add('js');</script>
+
+  <link rel="preload" href="fontes/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fontes/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fontes.css">
+  <link rel="stylesheet" href="css/variaveis.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/componentes.css">
+</head>
+
+<body data-titulo-proprio>
+
+  <a class="link-saltar" href="#conteudo">Saltar para o conteúdo</a>
+
+  <!-- Menu: o mesmo do site, mas as ligações voltam à página principal -->
+  <header class="nav" id="nav">
+    <div class="container nav__interior">
+      <a class="marca" href="index.html" aria-label="Ir para o início">
+        <img class="marca__img" alt="" hidden>
+        <span class="marca__texto" data-config="nome"></span>
+      </a>
+
+      <button class="nav__burger" id="btn-menu" type="button"
+              aria-expanded="false" aria-controls="menu-principal"
+              aria-label="Abrir menu">
+        <span class="icone-abrir"  data-icone="menu"  data-tamanho="26"></span>
+        <span class="icone-fechar" data-icone="x"     data-tamanho="26"></span>
+      </button>
+
+      <nav class="nav__menu" id="menu-principal" aria-label="Principal">
+        <ul class="nav__lista">
+          <li><a class="nav__link" href="index.html#inicio">Início</a></li>
+          <li><a class="nav__link" aria-current="true" href="index.html#portfolio">Portfólio</a></li>
+          <li><a class="nav__link" href="index.html#loja">Loja</a></li>
+          <li><a class="nav__link" href="index.html#sobre">Sobre</a></li>
+          <li><a class="nav__link" href="index.html#contacto">Contacto</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+
+  <main id="conteudo" class="pagina-galeria">
+    <div class="container">
+
+      <!-- Cabeçalho: voltar, título e número de fotos (preenchidos por galeria.js) -->
+      <a class="pagina-galeria__voltar" href="index.html#portfolio">← Voltar ao portfólio</a>
+      <p class="secao__etiqueta">Galeria</p>
+      <h1 class="pagina-galeria__titulo" id="galeria-titulo">A carregar…</h1>
+      <p class="pagina-galeria__contagem" id="galeria-contagem"></p>
+
+      <!-- Atalhos para as outras categorias -->
+      <nav class="filtros" id="galeria-categorias" aria-label="Categorias da galeria"></nav>
+
+      <!-- Grelha de miniaturas -->
+      <div class="pagina-galeria__grade" id="galeria-grade"></div>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <div class="container">
+
+      <div class="rodape__grade">
+
+        <!-- Coluna 1: marca + frase + redes sociais (ícones da marca) -->
+        <div class="rodape__marca">
+          <div class="marca">
+            <img class="marca__img" alt="" hidden>
+            <span class="marca__texto" data-config="nome"></span>
+          </div>
+          <p>Capturando momentos e criando histórias através de fotografia e vídeo profissionais.</p>
+          <div class="rodape__redes">
+            <a data-link="instagram" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
+              <img src="img/icones/instagram.png" alt="" width="22" height="22"></a>
+            <a data-link="facebook" aria-label="Facebook" target="_blank" rel="noopener noreferrer">
+              <img src="img/icones/facebook.png" alt="" width="22" height="22"></a>
+            <a data-link="tiktok" aria-label="TikTok" target="_blank" rel="noopener noreferrer">
+              <img src="img/icones/tiktok.png" alt="" width="22" height="22"></a>
+          </div>
+        </div>
+
+        <!-- Coluna 2: navegação -->
+        <nav aria-label="Ligações rápidas">
+          <h3>Navegação</h3>
+          <ul>
+            <li><a href="index.html#inicio">Início</a></li>
+            <li><a href="index.html#portfolio">Portfólio</a></li>
+            <li><a href="index.html#loja">Loja</a></li>
+            <li><a href="index.html#sobre">Sobre</a></li>
+            <li><a href="index.html#contacto">Contacto</a></li>
+          </ul>
+        </nav>
+
+        <!-- Coluna 3: serviços (as mesmas categorias do portfólio) -->
+        <div>
+          <h3>Serviços</h3>
+          <ul>
+            <li>Casamentos e Noivados</li>
+            <li>Aniversários e Kids</li>
+            <li>Gestantes e New Born</li>
+            <li>Baptísmos</li>
+            <li>Corporativo e Casuais</li>
+          </ul>
+        </div>
+
+        <!-- Coluna 4: contactos -->
+        <div>
+          <h3>Contactos</h3>
+          <ul class="rodape__contactos">
+            <li>
+              <img src="img/icones/telefone.png" alt="" width="18" height="18">
+              <a data-link="telefone" data-config="contacto.telefone"></a>
+            </li>
+            <li>
+              <img src="img/icones/local.png" alt="" width="18" height="18">
+              <a data-link="mapa" target="_blank" rel="noopener noreferrer" data-config="contacto.morada"></a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Barra final: direitos + voltar ao topo. O ano é preenchido pelo main.js -->
+      <div class="rodape__fim">
+        <p>© <span data-ano></span> <span data-config="nome"></span>. Todos os direitos reservados.</p>
+        <a class="rodape__topo" href="#conteudo" aria-label="Voltar ao topo">Voltar ao topo <span aria-hidden="true">↑</span></a>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- Foto ampliada (lightbox): setas, teclado e deslize no telemóvel -->
+  <dialog class="lightbox" id="lightbox" aria-label="Foto ampliada">
+    <div class="lightbox__figura">
+      <button class="btn-icone lightbox__fechar" type="button" data-fechar aria-label="Fechar">
+        <span data-icone="x"></span>
+      </button>
+      <button class="btn-icone lightbox__seta lightbox__seta--anterior" id="lightbox-anterior" type="button" aria-label="Foto anterior">
+        <span data-icone="seta-esquerda" data-tamanho="26"></span>
+      </button>
+      <button class="btn-icone lightbox__seta lightbox__seta--seguinte" id="lightbox-seguinte" type="button" aria-label="Foto seguinte">
+        <span data-icone="seta-direita" data-tamanho="26"></span>
+      </button>
+      <img class="lightbox__imagem" id="lightbox-imagem" alt="">
+    </div>
+    <div class="lightbox__legenda">
+      <p><strong id="lightbox-titulo"></strong> · <span id="lightbox-categoria"></span></p>
+      <p class="lightbox__contador" id="lightbox-contador"></p>
+    </div>
+  </dialog>
+
+  <!-- Scripts (a ORDEM importa) -->
+  <script src="js/config.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/galeria.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

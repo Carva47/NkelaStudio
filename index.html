@@ -168,7 +168,7 @@
 
         <!-- Painel de fotografia -->
         <div id="painel-fotografia" role="tabpanel" aria-labelledby="aba-fotografia">
-          <!-- Um cartão por categoria; ao clicar abre-se a galeria dessa categoria (portfolio.js) -->
+          <!-- Um bloco por categoria, com 3 fotos de amostra; ao clicar abre a página galeria.html (portfolio.js) -->
           <div class="grade" id="grade-fotos"></div>
         </div>
 
@@ -403,41 +403,6 @@
        JANELAS (<dialog>) — ficam escondidas até o JavaScript as abrir
        ===================================================================== -->
 
-  <!-- Galeria de uma categoria: grelha com todas as fotos dessa categoria.
-       O título, a descrição e as miniaturas são preenchidos por portfolio.js. -->
-  <dialog class="galeria" id="galeria" aria-labelledby="galeria-titulo">
-    <div class="galeria__cabecalho">
-      <div>
-        <h3 class="galeria__titulo" id="galeria-titulo"></h3>
-        <p class="galeria__contagem" id="galeria-contagem"></p>
-      </div>
-      <button class="btn-icone" type="button" data-fechar aria-label="Fechar galeria">
-        <span data-icone="x"></span>
-      </button>
-    </div>
-    <div class="galeria__grade" id="galeria-grade"></div>
-  </dialog>
-
-  <!-- Foto ampliada (lightbox) -->
-  <dialog class="lightbox" id="lightbox" aria-label="Foto ampliada">
-    <div class="lightbox__figura">
-      <button class="btn-icone lightbox__fechar" type="button" data-fechar aria-label="Fechar">
-        <span data-icone="x"></span>
-      </button>
-      <button class="btn-icone lightbox__seta lightbox__seta--anterior" id="lightbox-anterior" type="button" aria-label="Foto anterior">
-        <span data-icone="seta-esquerda" data-tamanho="26"></span>
-      </button>
-      <button class="btn-icone lightbox__seta lightbox__seta--seguinte" id="lightbox-seguinte" type="button" aria-label="Foto seguinte">
-        <span data-icone="seta-direita" data-tamanho="26"></span>
-      </button>
-      <img class="lightbox__imagem" id="lightbox-imagem" alt="">
-    </div>
-    <div class="lightbox__legenda">
-      <p><strong id="lightbox-titulo"></strong> · <span id="lightbox-categoria"></span></p>
-      <p class="lightbox__contador" id="lightbox-contador"></p>
-    </div>
-  </dialog>
-
   <!-- Zoom do cartaz de um pacote -->
   <dialog class="zoom" id="zoom-produto" aria-label="Cartaz ampliado">
     <div class="zoom__barra">
@@ -494,7 +459,7 @@
          1. config.js    → dados do estúdio (nome, contactos, ...)
          2. dados.js     → listas de fotos, vídeos e produtos
          3. utils.js     → funções de apoio partilhadas
-         4. portfolio.js → abas, filtros, lightbox e vídeos
+         4. portfolio.js → abas, blocos das categorias e vídeos
          5. loja.js      → produtos e carrinho
          6. contacto.js  → validação e envio do formulário
          7. main.js      → menu, ícones, animações e preenchimento de dados

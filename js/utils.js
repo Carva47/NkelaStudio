@@ -7,6 +7,7 @@
      • criarImagem()      cria <img> com carregamento preguiçoso e imagem de reserva
      • formatarPreco()    escreve preços no formato do estúdio
      • criarFiltros()     cria os botões de filtro por categoria
+     • slug() / miniatura()   nome para endereços e caminho da miniatura de uma foto
      • abrirDialogo() / fecharAoClicarFora()   gestão das janelas
      • mostrarAviso()     mensagem temporária no fundo do ecrã
      • lerArmazenamento() / gravarArmazenamento()   memória do navegador
@@ -171,6 +172,26 @@
     });
   }
 
+  /**
+   * Transforma um nome num texto seguro para endereços (sem acentos nem espaços).
+   * Ex.: "Aniversário Adulto" -> "aniversario-adulto"; "Baptísmos" -> "baptismos"
+   */
+  function slug(texto) {
+    return String(texto)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // tira os acentos
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')                        // tudo o que não é letra/número vira "-"
+      .replace(/^-+|-+$/g, '');
+  }
+
+  /**
+   * Caminho da miniatura (versão leve) de uma foto do portefólio.
+   * Ex.: img/portfolio/noivados-1.jpg -> img/portfolio/miniaturas/noivados-1.jpg
+   */
+  function miniatura(caminho) {
+    return String(caminho).replace('img/portfolio/', 'img/portfolio/miniaturas/');
+  }
+
   /* -----------------------------------------------------------------------
      JANELAS (<dialog>)
      ----------------------------------------------------------------------- */
@@ -256,6 +277,8 @@
     criarImagem: criarImagem,
     formatarPreco: formatarPreco,
     criarFiltros: criarFiltros,
+    slug: slug,
+    miniatura: miniatura,
     abrirDialogo: abrirDialogo,
     ligarDialogo: ligarDialogo,
     mostrarAviso: mostrarAviso,
