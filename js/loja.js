@@ -145,6 +145,8 @@
         // ajuste: 'contida' mostra a imagem inteira (sem cortes), ideal para cartazes com texto
         U.criar('div', { class: 'produto__media' + (produto.ajuste === 'contida' ? ' produto__media--contida' : '') }, [
           U.criarImagem(produto.imagem, produto.nome),
+          // Cartazes com texto podem ser ampliados (zoom) ao clicar
+          produto.ajuste === 'contida' ? U.criar('span', { class: 'produto__lupa', texto: 'Ampliar' }) : null,
           produto.destaque ? U.criar('span', { class: 'produto__selo', texto: 'Destaque' }) : null,
           U.criar('span', { class: 'produto__icone' }, [U.icone(produto.icone || 'imagem', 20)])
         ]),
@@ -156,9 +158,121 @@
         U.criar('div', { class: 'produto__rodape' }, [botaoComprar])
       ]);
 
+      // Clicar no cartaz abre a janela de zoom
+      if (produto.ajuste === 'contida') {
+        const media = cartao.querySelector('.produto__media');
+        media.setAttribute('role', 'button');
+        media.setAttribute('tabindex', '0');
+        media.setAttribute('aria-label', 'Ampliar o cartaz: ' + produto.nome);
+        media.addEventListener('click', function () { abrirZoom(produto); });
+        media.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirZoom(produto); }
+        });
+      }
+
       gradeProdutos.appendChild(cartao);
     });
   }
+
+  /* ======================================================================
+     1B. ZOOM DO CARTAZ
+     Abre o cartaz grande; dá para ampliar (botões +/−, clique, roda do rato)
+     e arrastar para ver os pormenores.
+     ====================================================================== */
+  const zoomJanela = document.getElementById('zoom-produto');
+  const zoomArea = document.getElementById('zoom-area');
+  const zoomImg = document.getElementById('zoom-imagem');
+  const zoomTitulo = document.getElementById('zoom-titulo');
+  const zoomNivel = document.getElementById('zoom-nivel');
+  const ZOOM_MIN = 1, ZOOM_MAX = 4, ZOOM_PASSO = 0.5;
+  let zoomEscala = 1;
+
+  /** Tamanho da imagem a 100%: cabe inteira na área visível */
+  function tamanhoBase() {
+    const larguraNat = zoomImg.naturalWidth || 1, alturaNat = zoomImg.naturalHeight || 1;
+    const f = Math.min(zoomArea.clientWidth / larguraNat, zoomArea.clientHeight / alturaNat);
+    return { l: larguraNat * f, a: alturaNat * f };
+  }
+
+  /** Aplica uma escala, mantendo o ponto (px, py) da área parado */
+  function definirZoom(nova, px, py) {
+    nova = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, nova));
+    const antes = zoomImg.getBoundingClientRect();
+    const rel = { x: (px - antes.left) / antes.width, y: (py - antes.top) / antes.height };
+    const base = tamanhoBase();
+    zoomEscala = nova;
+    zoomImg.style.width = (base.l * nova) + 'px';
+    zoomImg.style.height = (base.a * nova) + 'px';
+    zoomArea.classList.toggle('ampliado', nova > 1);
+    zoomNivel.textContent = Math.round(nova * 100) + '%';
+    // Reposiciona a rolagem para o ponto de interesse ficar no mesmo sítio
+    const depois = zoomImg.getBoundingClientRect();
+    zoomArea.scrollLeft += (depois.left + rel.x * depois.width) - px;
+    zoomArea.scrollTop += (depois.top + rel.y * depois.height) - py;
+  }
+
+  function centroDaArea() {
+    const r = zoomArea.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  function abrirZoom(produto) {
+    zoomTitulo.textContent = produto.nome;
+    zoomImg.alt = 'Cartaz do ' + produto.nome;
+    zoomImg.src = produto.imagem;
+    U.abrirDialogo(zoomJanela);
+    const aoCarregar = function () {
+      zoomImg.style.width = ''; zoomImg.style.height = '';
+      zoomEscala = 1; zoomNivel.textContent = '100%';
+      zoomArea.classList.remove('ampliado');
+      const base = tamanhoBase();
+      zoomImg.style.width = base.l + 'px'; zoomImg.style.height = base.a + 'px';
+      zoomArea.scrollLeft = 0; zoomArea.scrollTop = 0;
+    };
+    if (zoomImg.complete && zoomImg.naturalWidth) aoCarregar();
+    else zoomImg.onload = aoCarregar;
+  }
+
+  document.getElementById('zoom-mais').addEventListener('click', function () {
+    const c = centroDaArea(); definirZoom(zoomEscala + ZOOM_PASSO, c.x, c.y);
+  });
+  document.getElementById('zoom-menos').addEventListener('click', function () {
+    const c = centroDaArea(); definirZoom(zoomEscala - ZOOM_PASSO, c.x, c.y);
+  });
+
+  // Roda do rato: amplia/reduz no ponto onde está o cursor
+  zoomArea.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    definirZoom(zoomEscala + (e.deltaY < 0 ? ZOOM_PASSO : -ZOOM_PASSO), e.clientX, e.clientY);
+  }, { passive: false });
+
+  // Arrastar para mover; um clique (sem arrastar) alterna entre 100% e 250%
+  let arrasto = null;
+  zoomArea.addEventListener('pointerdown', function (e) {
+    arrasto = { x: e.clientX, y: e.clientY, sl: zoomArea.scrollLeft, st: zoomArea.scrollTop, moveu: false };
+  });
+  zoomArea.addEventListener('pointermove', function (e) {
+    if (!arrasto) return;
+    const dx = e.clientX - arrasto.x, dy = e.clientY - arrasto.y;
+    if (!arrasto.moveu && Math.abs(dx) + Math.abs(dy) < 5) return;
+    arrasto.moveu = true;
+    zoomArea.classList.add('a-arrastar');
+    zoomArea.scrollLeft = arrasto.sl - dx;
+    zoomArea.scrollTop = arrasto.st - dy;
+  });
+  function terminarArrasto(e) {
+    if (!arrasto) return;
+    const foiClique = !arrasto.moveu && e.type === 'pointerup';
+    arrasto = null;
+    zoomArea.classList.remove('a-arrastar');
+    if (foiClique) definirZoom(zoomEscala > 1 ? 1 : 2.5, e.clientX, e.clientY);
+  }
+  zoomArea.addEventListener('pointerup', terminarArrasto);
+  zoomArea.addEventListener('pointerleave', terminarArrasto);
+  zoomArea.addEventListener('pointercancel', terminarArrasto);
+
+  U.ligarDialogo(zoomJanela);
+
 
   /* Filtros com as categorias existentes em dados.js */
   const categoriasLoja = [];

@@ -438,6 +438,23 @@
     </div>
   </dialog>
 
+  <!-- Zoom do cartaz de um pacote -->
+  <dialog class="zoom" id="zoom-produto" aria-label="Cartaz ampliado">
+    <div class="zoom__barra">
+      <p class="zoom__titulo" id="zoom-titulo"></p>
+      <div class="zoom__controlos">
+        <button class="btn-icone" type="button" id="zoom-menos" aria-label="Reduzir"><span data-icone="menos"></span></button>
+        <span class="zoom__nivel" id="zoom-nivel">100%</span>
+        <button class="btn-icone" type="button" id="zoom-mais" aria-label="Ampliar"><span data-icone="mais"></span></button>
+        <button class="btn-icone" type="button" data-fechar aria-label="Fechar"><span data-icone="x"></span></button>
+      </div>
+    </div>
+    <div class="zoom__area" id="zoom-area">
+      <img class="zoom__imagem" id="zoom-imagem" alt="" draggable="false">
+    </div>
+    <p class="zoom__dica">Clica na imagem para ampliar · arrasta para mover · Esc para fechar</p>
+  </dialog>
+
   <!-- Reprodutor de vídeo -->
   <dialog class="modal-video" id="modal-video" aria-label="Reprodutor de vídeo">
     <button class="btn-icone" type="button" data-fechar aria-label="Fechar vídeo">

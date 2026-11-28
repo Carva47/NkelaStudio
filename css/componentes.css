@@ -1055,3 +1055,44 @@ dialog::backdrop {
 /* Ícones dentro de botões nunca encolhem (evita ícones minúsculos em botões estreitos) */
 .btn [data-icone] { flex-shrink: 0; }
 .btn [data-icone] svg { display: block; flex-shrink: 0; }
+
+
+/* Zoom do cartaz de um pacote */
+.zoom {
+  width: min(70rem, 96vw);
+  height: min(92vh, 60rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--cor-borda-destaque);
+  border-radius: var(--raio);
+  overflow: hidden;
+}
+.zoom[open] { display: flex; flex-direction: column; }
+.zoom__barra {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.6rem 1rem; border-bottom: 1px solid var(--cor-borda);
+}
+.zoom__titulo { font-weight: 600; color: #fff; }
+.zoom__controlos { display: flex; align-items: center; gap: 0.5rem; }
+.zoom__nivel { min-width: 3.5rem; text-align: center; color: var(--cor-texto-suave); font-size: 0.9rem; }
+/* A área rola quando a imagem é ampliada */
+.zoom__area {
+  flex: 1; min-height: 0; overflow: auto;
+  background: var(--cor-fundo);
+  cursor: zoom-in;
+  display: flex;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.zoom__area.ampliado { cursor: grab; }
+.zoom__area.a-arrastar { cursor: grabbing; user-select: none; }
+.zoom__imagem { margin: auto; max-width: none; flex: none; display: block; }
+.zoom__dica { padding: 0.5rem 1rem; text-align: center; font-size: 0.8rem; color: var(--cor-texto-mudo); }
+
+/* Cartazes dos pacotes: indicam que se podem ampliar */
+.produto__media--contida { cursor: zoom-in; }
+.produto__lupa {
+  position: absolute; right: 0.6rem; bottom: 0.6rem;
+  background: rgb(0 0 0 / 0.65); color: #fff;
+  border: 1px solid var(--cor-borda-destaque); border-radius: 999px;
+  padding: 0.3rem 0.7rem; font-size: 0.78rem; pointer-events: none;
+}
