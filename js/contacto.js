@@ -4,9 +4,9 @@
    Responsável por:
      1. Validar os campos (nome e mensagem)
      2. Mostrar mensagens de erro junto de cada campo
-     3. Enviar: o envio AINDA NÃO ESTÁ LIGADO a nenhum serviço. Quando houver
-        um (servidor, Formspree, EmailJS, etc.), é só preencher a função
-        "enviarMensagem" mais abaixo — o resto do formulário já está pronto.
+     3. Enviar a mensagem por email, através do serviço gratuito FormSubmit
+        (formsubmit.co). O email de destino está em js/config.js
+        (contacto.emailFormulario).
    ========================================================================== */
 
 (function () {
@@ -23,6 +23,10 @@
   const regras = {
     nome: function (valor) {
       if (valor.length < 2) return 'Escreva o seu nome.';
+      return '';
+    },
+    contacto: function (valor) {
+      if (valor.length < 6) return 'Indique um telefone, WhatsApp ou email para lhe respondermos.';
       return '';
     },
     mensagem: function (valor) {
@@ -76,6 +80,7 @@
     // Recolhe os valores
     const dados = {
       nome: formulario.elements.nome.value.trim(),
+      contacto: formulario.elements.contacto.value.trim(),
       mensagem: formulario.elements.mensagem.value.trim()
     };
 
@@ -83,16 +88,56 @@
   });
 
   /* ----------------------------------------------------------------------
-     ENVIO DA MENSAGEM  (A PREENCHER)
-     Recebe { nome, mensagem } já validados. Quando existir um destino
-     (servidor, Formspree, EmailJS...), faça aqui o pedido de envio e, se
-     correr bem, chame:
-         mostrarEstado('Mensagem enviada. Obrigado!', true);
-         formulario.reset();
-     Por agora avisa o visitante de que o envio ainda não está disponível,
-     para ninguém pensar que a mensagem foi entregue.
+     ENVIO DA MENSAGEM
+     Recebe { nome, contacto, mensagem } já validados e envia-os por email
+     através do FormSubmit (pedido "fetch" para o endereço /ajax/<email>).
      ---------------------------------------------------------------------- */
-  function enviarMensagem(dados) { // eslint-disable-line no-unused-vars
-    mostrarEstado('De momento não é possível enviar mensagens por aqui. Use os contactos ao lado.', false);
+  const botaoEnviar = formulario.querySelector('[type="submit"]');
+  let aEnviar = false; // Evita enviar duas vezes se o visitante clicar várias vezes
+
+  function enviarMensagem(dados) {
+    const destino = config.contacto.emailFormulario;
+    if (!destino) {
+      mostrarEstado('De momento não é possível enviar mensagens por aqui. Use os contactos ao lado.', false);
+      return;
+    }
+    // Robôs preenchem o campo-armadilha: fingimos sucesso e não enviamos nada
+    if (formulario.elements.site.value) {
+      mostrarEstado('Mensagem enviada. Obrigado!', true);
+      formulario.reset();
+      return;
+    }
+    if (aEnviar) return;
+    aEnviar = true;
+    botaoEnviar.disabled = true;
+    mostrarEstado('A enviar...', false);
+
+    fetch('https://formsubmit.co/ajax/' + destino, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        _subject: 'Nova mensagem do site — ' + dados.nome,
+        _template: 'table',
+        _captcha: 'false',
+        Nome: dados.nome,
+        Contacto: dados.contacto,
+        Mensagem: dados.mensagem
+      })
+    })
+      .then(function (resposta) {
+        return resposta.json().then(function (corpo) { return { ok: resposta.ok, corpo: corpo }; });
+      })
+      .then(function (r) {
+        if (!r.ok || String(r.corpo.success) === 'false') throw new Error('falha');
+        mostrarEstado('Mensagem enviada. Obrigado! Responderemos em breve.', true);
+        formulario.reset();
+      })
+      .catch(function () {
+        mostrarEstado('Não foi possível enviar agora. Tente de novo ou fale connosco pelo WhatsApp.', false);
+      })
+      .then(function () {
+        aEnviar = false;
+        botaoEnviar.disabled = false;
+      });
   }
 })();

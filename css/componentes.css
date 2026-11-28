@@ -1114,3 +1114,7 @@ dialog::backdrop {
   border: 1px solid var(--cor-borda-destaque); border-radius: 999px;
   padding: 0.3rem 0.7rem; font-size: 0.78rem; pointer-events: none;
 }
+
+
+/* Campo-armadilha do formulário (fora do ecrã; só os robôs o preenchem) */
+.campo-armadilha { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

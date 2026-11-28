@@ -37,6 +37,13 @@ window.ESTUDIO_CONFIG = {
        (botão flutuante e cartão de contacto). O visitante pode editá-la antes de enviar. */
     mensagemInicial: 'Olá, Nkela Studios! Vi o vosso site e gostaria de saber mais sobre os vossos serviços de fotografia e vídeo.',
 
+    /* Email que RECEBE as mensagens do formulário de contacto (não aparece no site).
+       O envio é feito pelo serviço gratuito FormSubmit (formsubmit.co):
+       na primeira mensagem enviada, o FormSubmit manda um email de activação
+       para este endereço — é preciso clicar em "Activate Form" uma vez.
+       Deixe vazio ('') para desligar o envio. */
+    emailFormulario: 'nvualacanvula@gmail.com',
+
     /* Morada: cada item da lista é uma linha. */
     morada: ['Ilha de Luanda, Avenida Mortala Mohamed', 'Junto à Unitel']
   },
