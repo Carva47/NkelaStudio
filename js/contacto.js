@@ -113,17 +113,30 @@
     botao.disabled = true;
     mostrarEstado('A enviar…', false);
 
+    // Resposta fácil: se o cliente deixou um EMAIL, o campo "email" faz o botão
+    // "Responder" do Gmail escrever directamente para ele (o FormSubmit usa-o como Reply-To).
+    // Se deixou um TELEFONE, juntamos uma ligação de WhatsApp clicável no email recebido.
+    const eEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.contacto);
+    const extra = {};
+    if (eEmail) {
+      extra.email = dados.contacto;
+    } else {
+      let numero = dados.contacto.replace(/\D/g, '');
+      if (numero.length === 9) numero = '244' + numero; // número angolano sem indicativo
+      extra['Responder por WhatsApp'] = 'https://wa.me/' + numero;
+    }
+
     fetch('https://formsubmit.co/ajax/' + encodeURIComponent(destino), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({
+      body: JSON.stringify(Object.assign({
         _subject: config.formulario.assunto,
         _template: 'table',
         _captcha: 'false',
         Nome: dados.nome,
         Contacto: dados.contacto,
         Mensagem: dados.mensagem
-      })
+      }, extra))
     })
       .then(function (resposta) {
         if (!resposta.ok) throw new Error('Resposta ' + resposta.status);
