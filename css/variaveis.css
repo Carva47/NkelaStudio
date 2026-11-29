@@ -76,7 +76,7 @@
   --largura-max: 1280px;         /* Largura máxima do conteúdo em ecrãs grandes */
   /* Padrão africano da marca no fundo das secções e do rodapé.
      --opacidade-padrao: 0 = invisível, 0.05 = subtil, 0.12 = bem visível.
-     --tamanho-padrao: largura de cada "azulejo" (padrao-dourado-espelhado.png, sem emendas). */
+     --tamanho-padrao: largura de cada "azulejo" (padrao-dourado-espelhado.webp, sem emendas). */
   --opacidade-padrao: 0.055;
   --tamanho-padrao: 1200px;
 

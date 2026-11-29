@@ -185,11 +185,12 @@
   }
 
   /**
-   * Caminho da miniatura (versão leve) de uma foto do portefólio.
-   * Ex.: img/portfolio/noivados-1.jpg -> img/portfolio/miniaturas/noivados-1.jpg
+   * Caminho da miniatura (versão leve) de uma foto do portefólio ou de um pacote.
+   * Ex.: img/portfolio/noivados-1.webp -> img/portfolio/miniaturas/noivados-1.webp
+   (o mesmo vale para os cartazes dos pacotes, em img/produtos/)
    */
   function miniatura(caminho) {
-    return String(caminho).replace('img/portfolio/', 'img/portfolio/miniaturas/');
+    return String(caminho).replace(/img\/(portfolio|produtos)\//, 'img/$1/miniaturas/');
   }
 
   /* -----------------------------------------------------------------------

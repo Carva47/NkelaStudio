@@ -144,7 +144,7 @@
       const cartao = U.criar('article', { class: 'produto' }, [
         // ajuste: 'contida' mostra a imagem inteira (sem cortes), ideal para cartazes com texto
         U.criar('div', { class: 'produto__media' + (produto.ajuste === 'contida' ? ' produto__media--contida' : '') }, [
-          U.criarImagem(produto.imagem, produto.nome),
+          U.criarImagem(U.miniatura(produto.imagem), produto.nome), // versão leve na grelha; o zoom carrega a grande
           // Cartazes com texto podem ser ampliados (zoom) ao clicar
           produto.ajuste === 'contida' ? U.criar('span', { class: 'produto__lupa', texto: 'Ampliar' }) : null,
           produto.destaque ? U.criar('span', { class: 'produto__selo', texto: 'Destaque' }) : null,

@@ -151,7 +151,7 @@ h1, h2, h3, h4 {
   z-index: -1;
   pointer-events: none;
   opacity: var(--opacidade-padrao);
-  background: url("../img/marca/padrao-dourado-espelhado.png") center top / var(--tamanho-padrao) auto repeat;
+  background: url("../img/marca/padrao-dourado-espelhado.webp") center top / var(--tamanho-padrao) auto repeat;
 }
 
 .secao--escura { background: var(--cor-fundo); }

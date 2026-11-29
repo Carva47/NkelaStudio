@@ -201,25 +201,34 @@
   justify-content: center;
   padding-block: calc(var(--altura-nav) + 3rem) 5rem;
   overflow: hidden;
-  /* Fundo: fotografia do estúdio (img/banner-hero.jpg) com uma película escura
+  /* Fundo: fotografia do estúdio (img/banner-hero.webp e banner-hero-pequeno.webp) com uma película escura
      por cima (degradé castanho) para o texto branco ler-se bem em qualquer ecrã.
      Para trocar a foto basta substituir o ficheiro ou mudar o caminho abaixo. */
   background:
     linear-gradient(180deg, rgb(20 12 8 / 0.55) 0%, rgb(20 12 8 / 0.70) 60%, var(--cor-fundo) 100%),
     linear-gradient(90deg, rgb(58 28 13 / 0.55) 0%, rgb(20 12 8 / 0.15) 100%),
-    url("../img/banner-hero.jpg") center 35% / cover no-repeat;
+    url("../img/banner-hero-pequeno.webp") center 35% / cover no-repeat;
   background-color: var(--cor-fundo); /* reserva enquanto a foto carrega */
+}
+/* Em ecrãs grandes usa a versão maior do banner (no telemóvel basta a pequena, mais leve) */
+@media (min-width: 900px) {
+  .hero {
+    background-image:
+      linear-gradient(180deg, rgb(20 12 8 / 0.55) 0%, rgb(20 12 8 / 0.70) 60%, var(--cor-fundo) 100%),
+      linear-gradient(90deg, rgb(58 28 13 / 0.55) 0%, rgb(20 12 8 / 0.15) 100%),
+      url("../img/banner-hero.webp");
+  }
 }
 
 /* Padrão africano da marca (rostos, espirais, losangos) por trás do conteúdo.
-   Usamos uma versão do padrão já pintada a dourado (img/marca/padrao-dourado.png),
+   Usamos uma versão do padrão já pintada a dourado (img/marca/padrao-dourado.webp),
    muito suave (opacity). Se mudar a cor de destaque, gere outra versão do padrão. */
 .hero::before {
   content: "";
   position: absolute;
   inset: 0;
   opacity: 0.05;
-  background: url("../img/marca/padrao-dourado.png") center / cover no-repeat;
+  background: url("../img/marca/padrao-dourado.webp") center / cover no-repeat;
 }
 
 /* Dois círculos de luz desfocados nos cantos (decoração) */
@@ -979,7 +988,7 @@ dialog::backdrop {
   z-index: -1;
   pointer-events: none;
   opacity: var(--opacidade-padrao);
-  background: url("../img/marca/padrao-dourado-espelhado.png") center / var(--tamanho-padrao) auto repeat;
+  background: url("../img/marca/padrao-dourado-espelhado.webp") center / var(--tamanho-padrao) auto repeat;
 }
 
 /* ----- Colunas ----- */
