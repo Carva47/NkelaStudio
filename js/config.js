@@ -30,7 +30,7 @@ window.ESTUDIO_CONFIG = {
     telefone: '+244 911 844 888',
 
     /* Número de WhatsApp: só dígitos, com indicativo do país e sem "+".
-       É para este número que vão as encomendas e as mensagens do formulário. */
+       É para este número que vão as encomendas (as mensagens do formulário vão por email). */
     whatsapp: '244911844888',
 
     /* Mensagem que já vem escrita quando o visitante clica num botão de WhatsApp
@@ -39,6 +39,16 @@ window.ESTUDIO_CONFIG = {
 
     /* Morada: cada item da lista é uma linha. */
     morada: ['Ilha de Luanda, Avenida Mortala Mohamed', 'Junto à Unitel']
+  },
+
+  /* ----- FORMULÁRIO DE CONTACTO -----
+     As mensagens do formulário chegam por email a este endereço, através do
+     serviço gratuito FormSubmit (formsubmit.co). Na PRIMEIRA mensagem enviada,
+     o FormSubmit manda um email de confirmação para este endereço: é preciso
+     clicar no link desse email uma vez para activar o envio. */
+  formulario: {
+    emailDestino: 'nvualacanvula@gmail.com',
+    assunto: 'Nova mensagem do site Nkela Studios'
   },
 
   /* ----- REDES SOCIAIS -----

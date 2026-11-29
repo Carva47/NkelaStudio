@@ -4,9 +4,8 @@
    Responsável por:
      1. Validar os campos (nome e mensagem)
      2. Mostrar mensagens de erro junto de cada campo
-     3. Enviar: o envio AINDA NÃO ESTÁ LIGADO a nenhum serviço. Quando houver
-        um (servidor, Formspree, EmailJS, etc.), é só preencher a função
-        "enviarMensagem" mais abaixo — o resto do formulário já está pronto.
+     3. Enviar a mensagem por email (serviço FormSubmit; o endereço de destino
+        está em js/config.js, em "formulario.emailDestino")
    ========================================================================== */
 
 (function () {
@@ -23,6 +22,13 @@
   const regras = {
     nome: function (valor) {
       if (valor.length < 2) return 'Escreva o seu nome.';
+      return '';
+    },
+    contacto: function (valor) {
+      // Telefone/WhatsApp (pelo menos 9 dígitos) ou email (com @ e ponto)
+      const digitos = valor.replace(/\D/g, '').length;
+      const pareceEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor);
+      if (!pareceEmail && digitos < 9) return 'Indique um telefone, WhatsApp ou email válido.';
       return '';
     },
     mensagem: function (valor) {
@@ -73,9 +79,17 @@
       return;
     }
 
+    // Campo-armadilha preenchido = robô: finge sucesso e não envia nada
+    if (formulario.elements.site.value) {
+      mostrarEstado('Mensagem enviada. Obrigado!', true);
+      formulario.reset();
+      return;
+    }
+
     // Recolhe os valores
     const dados = {
       nome: formulario.elements.nome.value.trim(),
+      contacto: formulario.elements.contacto.value.trim(),
       mensagem: formulario.elements.mensagem.value.trim()
     };
 
@@ -83,16 +97,47 @@
   });
 
   /* ----------------------------------------------------------------------
-     ENVIO DA MENSAGEM  (A PREENCHER)
-     Recebe { nome, mensagem } já validados. Quando existir um destino
-     (servidor, Formspree, EmailJS...), faça aqui o pedido de envio e, se
-     correr bem, chame:
-         mostrarEstado('Mensagem enviada. Obrigado!', true);
-         formulario.reset();
-     Por agora avisa o visitante de que o envio ainda não está disponível,
-     para ninguém pensar que a mensagem foi entregue.
+     ENVIO DA MENSAGEM
+     Recebe { nome, contacto, mensagem } já validados e envia-os por email
+     através do FormSubmit (pedido AJAX em JSON). O destino vem de config.js.
      ---------------------------------------------------------------------- */
-  function enviarMensagem(dados) { // eslint-disable-line no-unused-vars
-    mostrarEstado('De momento não é possível enviar mensagens por aqui. Use os contactos ao lado.', false);
+  const botao = formulario.querySelector('button[type="submit"]');
+
+  function enviarMensagem(dados) {
+    const destino = config.formulario && config.formulario.emailDestino;
+    if (!destino) {
+      mostrarEstado('De momento não é possível enviar mensagens por aqui. Use os contactos ao lado.', false);
+      return;
+    }
+
+    botao.disabled = true;
+    mostrarEstado('A enviar…', false);
+
+    fetch('https://formsubmit.co/ajax/' + encodeURIComponent(destino), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        _subject: config.formulario.assunto,
+        _template: 'table',
+        _captcha: 'false',
+        Nome: dados.nome,
+        Contacto: dados.contacto,
+        Mensagem: dados.mensagem
+      })
+    })
+      .then(function (resposta) {
+        if (!resposta.ok) throw new Error('Resposta ' + resposta.status);
+        return resposta.json();
+      })
+      .then(function (resultado) {
+        // O FormSubmit responde success "true" (texto) ou true
+        if (String(resultado.success) !== 'true') throw new Error(resultado.message || 'Falhou');
+        mostrarEstado('Mensagem enviada. Obrigado! Responderemos em breve.', true);
+        formulario.reset();
+      })
+      .catch(function () {
+        mostrarEstado('Não foi possível enviar agora. Tente de novo ou fale connosco pelo WhatsApp.', false);
+      })
+      .finally(function () { botao.disabled = false; });
   }
 })();

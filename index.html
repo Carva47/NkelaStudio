@@ -296,7 +296,7 @@
             </li>
           </ul>
 
-          <!-- Formulário simples: só nome e mensagem (o envio ainda não está ligado — ver js/contacto.js). "novalidate" desliga os balões
+          <!-- Formulário simples: nome, contacto para resposta e mensagem. O envio por email está em js/contacto.js (destino em js/config.js). "novalidate" desliga os balões
                de erro do navegador, porque mostramos as nossas (em contacto.js) -->
           <form class="formulario revelar" id="formulario-contacto" novalidate>
 
@@ -308,10 +308,23 @@
             </div>
 
             <div class="campo">
+              <label for="campo-contacto">Telefone, WhatsApp ou email</label>
+              <input id="campo-contacto" name="contacto" type="text" autocomplete="off"
+                     placeholder="Como podemos responder-lhe?" aria-describedby="erro-contacto" required>
+              <p class="campo__erro" id="erro-contacto" aria-live="polite"></p>
+            </div>
+
+            <div class="campo">
               <label for="campo-mensagem">Mensagem</label>
               <textarea id="campo-mensagem" name="mensagem" rows="3"
                         placeholder="Fale-nos do seu projecto..." aria-describedby="erro-mensagem" required></textarea>
               <p class="campo__erro" id="erro-mensagem" aria-live="polite"></p>
+            </div>
+
+            <!-- Campo-armadilha contra robôs: escondido das pessoas; se vier preenchido, a mensagem é ignorada -->
+            <div class="campo-armadilha" aria-hidden="true">
+              <label for="campo-site">Não preencha este campo</label>
+              <input id="campo-site" name="site" type="text" tabindex="-1" autocomplete="off">
             </div>
 
             <button class="btn btn--primario btn--bloco" type="submit">Enviar Mensagem</button>
