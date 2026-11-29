@@ -51,9 +51,9 @@ window.ESTUDIO_CONFIG = {
     emailDestino: 'nvualacanvula@gmail.com',
     assunto: 'Nova mensagem do site Nkela Studios',
     emailjs: {
-      serviceId: '',
-      templateId: '',
-      chavePublica: ''
+      serviceId: 'service_zmjfcsk',
+      templateId: 'template_phhjo3h',
+      chavePublica: 'f9U5pIumofZT1xxxP'
     }
   },
 
