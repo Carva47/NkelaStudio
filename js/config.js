@@ -42,13 +42,19 @@ window.ESTUDIO_CONFIG = {
   },
 
   /* ----- FORMULÁRIO DE CONTACTO -----
-     As mensagens do formulário chegam por email a este endereço, através do
-     serviço gratuito FormSubmit (formsubmit.co). Na PRIMEIRA mensagem enviada,
-     o FormSubmit manda um email de confirmação para este endereço: é preciso
-     clicar no link desse email uma vez para activar o envio. */
+     As mensagens chegam por email a "emailDestino". O envio é feito pelo EmailJS
+     (emailjs.com), que permite mostrar o NOME DO CLIENTE como remetente e usar o
+     email dele em "Responder". Preencha os 3 códigos da conta EmailJS abaixo
+     (Service ID, Template ID e Public Key). Enquanto estiverem vazios, o site usa
+     o FormSubmit como alternativa (remetente "FormSubmit", sem o nome do cliente). */
   formulario: {
     emailDestino: 'nvualacanvula@gmail.com',
-    assunto: 'Nova mensagem do site Nkela Studios'
+    assunto: 'Nova mensagem do site Nkela Studios',
+    emailjs: {
+      serviceId: '',
+      templateId: '',
+      chavePublica: ''
+    }
   },
 
   /* ----- REDES SOCIAIS -----

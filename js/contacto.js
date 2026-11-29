@@ -99,13 +99,72 @@
   /* ----------------------------------------------------------------------
      ENVIO DA MENSAGEM
      Recebe { nome, contacto, mensagem } já validados e envia-os por email
-     através do FormSubmit (pedido AJAX em JSON). O destino vem de config.js.
+     pelo EmailJS (ou, se não estiver configurado, pelo FormSubmit). Config em config.js.
      ---------------------------------------------------------------------- */
   const botao = formulario.querySelector('button[type="submit"]');
 
+  /** Faz o pedido de envio ao serviço certo e devolve uma Promise */
+  function pedirEnvio(dados) {
+    const cfg = config.formulario;
+    const eEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.contacto);
+
+    // Link de WhatsApp quando o cliente deixou um telefone
+    let linkWhatsapp = '';
+    if (!eEmail) {
+      let numero = dados.contacto.replace(/\D/g, '');
+      if (numero.length === 9) numero = '244' + numero; // número angolano sem indicativo
+      linkWhatsapp = 'https://wa.me/' + numero;
+    }
+
+    const ej = cfg.emailjs || {};
+    if (ej.serviceId && ej.templateId && ej.chavePublica) {
+      // --- EmailJS: o remetente aparece com o NOME DO CLIENTE; "Responder" vai para o email dele ---
+      return fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: ej.serviceId,
+          template_id: ej.templateId,
+          user_id: ej.chavePublica,
+          template_params: {
+            to_email: cfg.emailDestino,
+            from_name: dados.nome,
+            // Sem email do cliente, "Responder" volta ao próprio estúdio (e usa-se o link de WhatsApp)
+            reply_to: eEmail ? dados.contacto : cfg.emailDestino,
+            contacto: dados.contacto,
+            whatsapp: linkWhatsapp || '—',
+            mensagem: dados.mensagem,
+            assunto: cfg.assunto
+          }
+        })
+      }).then(function (resposta) {
+        if (!resposta.ok) throw new Error('Resposta ' + resposta.status);
+      });
+    }
+
+    // --- Alternativa: FormSubmit (remetente "FormSubmit") ---
+    const extra = eEmail ? { email: dados.contacto } : { 'Responder por WhatsApp': linkWhatsapp };
+    return fetch('https://formsubmit.co/ajax/' + encodeURIComponent(cfg.emailDestino), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(Object.assign({
+        _subject: cfg.assunto,
+        _template: 'table',
+        _captcha: 'false',
+        Nome: dados.nome,
+        Contacto: dados.contacto,
+        Mensagem: dados.mensagem
+      }, extra))
+    }).then(function (resposta) {
+      if (!resposta.ok) throw new Error('Resposta ' + resposta.status);
+      return resposta.json();
+    }).then(function (resultado) {
+      if (String(resultado.success) !== 'true') throw new Error(resultado.message || 'Falhou');
+    });
+  }
+
   function enviarMensagem(dados) {
-    const destino = config.formulario && config.formulario.emailDestino;
-    if (!destino) {
+    if (!(config.formulario && config.formulario.emailDestino)) {
       mostrarEstado('De momento não é possível enviar mensagens por aqui. Use os contactos ao lado.', false);
       return;
     }
@@ -113,38 +172,8 @@
     botao.disabled = true;
     mostrarEstado('A enviar…', false);
 
-    // Resposta fácil: se o cliente deixou um EMAIL, o campo "email" faz o botão
-    // "Responder" do Gmail escrever directamente para ele (o FormSubmit usa-o como Reply-To).
-    // Se deixou um TELEFONE, juntamos uma ligação de WhatsApp clicável no email recebido.
-    const eEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.contacto);
-    const extra = {};
-    if (eEmail) {
-      extra.email = dados.contacto;
-    } else {
-      let numero = dados.contacto.replace(/\D/g, '');
-      if (numero.length === 9) numero = '244' + numero; // número angolano sem indicativo
-      extra['Responder por WhatsApp'] = 'https://wa.me/' + numero;
-    }
-
-    fetch('https://formsubmit.co/ajax/' + encodeURIComponent(destino), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(Object.assign({
-        _subject: config.formulario.assunto,
-        _template: 'table',
-        _captcha: 'false',
-        Nome: dados.nome,
-        Contacto: dados.contacto,
-        Mensagem: dados.mensagem
-      }, extra))
-    })
-      .then(function (resposta) {
-        if (!resposta.ok) throw new Error('Resposta ' + resposta.status);
-        return resposta.json();
-      })
-      .then(function (resultado) {
-        // O FormSubmit responde success "true" (texto) ou true
-        if (String(resultado.success) !== 'true') throw new Error(resultado.message || 'Falhou');
+    pedirEnvio(dados)
+      .then(function () {
         mostrarEstado('Mensagem enviada. Obrigado! Responderemos em breve.', true);
         formulario.reset();
       })
