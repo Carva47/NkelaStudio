@@ -550,7 +550,7 @@ dialog::backdrop {
   gap: 2px;
   aspect-ratio: 4 / 3;
 }
-.cartao-categoria__foto { display: block; overflow: hidden; }
+.cartao-categoria__foto { display: block; overflow: hidden; position: relative; }
 .cartao-categoria__foto--1 { grid-row: 1 / 3; }
 .cartao-categoria__foto img {
   width: 100%; height: 100%;
@@ -558,6 +558,14 @@ dialog::backdrop {
   transition: transform 0.5s ease;
 }
 .cartao-categoria:hover .cartao-categoria__foto img { transform: scale(1.06); }
+
+/* Rotação automática: a foto nova entra por cima da antiga, a desvanecer */
+.cartao-categoria__foto img { position: absolute; inset: 0; }
+.cartao-categoria__entra {
+  opacity: 0;
+  transition: opacity 1s ease, transform 0.5s ease;
+}
+.cartao-categoria__entra--visivel { opacity: 1; }
 
 .cartao-categoria__legenda {
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
