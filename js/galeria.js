@@ -71,16 +71,57 @@
     atalhos.appendChild(ligacao);
   });
 
-  /* Grelha: um botão por foto (funciona com rato, toque e teclado) */
-  fotos.forEach(function (foto, posicao) {
+  /* Grelha: um botão por foto (funciona com rato, toque e teclado).
+     Para o site continuar leve com centenas de fotos, a grelha é desenhada
+     por partes: mostra LOTE fotos e, quando o visitante se aproxima do fim,
+     junta as LOTE seguintes. Só se descarrega o que realmente se vê.
+     (A ampliação continua a poder passar por TODAS as fotos da categoria.) */
+  const LOTE = 24;
+  let desenhadas = 0;
+
+  function desenharMais() {
+    const fim = Math.min(desenhadas + LOTE, fotos.length);
+    const fragmento = document.createDocumentFragment();
+    for (let posicao = desenhadas; posicao < fim; posicao++) {
+      fragmento.appendChild(criarMiniatura(fotos[posicao], posicao));
+    }
+    grade.appendChild(fragmento);
+    desenhadas = fim;
+    if (desenhadas >= fotos.length) pararDeVigiar();
+  }
+
+  function criarMiniatura(foto, posicao) {
     const miniatura = U.criar('button', {
       class: 'galeria__foto',
       type: 'button',
       'aria-label': 'Ampliar: ' + foto.titulo
     }, [ U.criarImagem(U.miniatura(foto.imagem), foto.titulo) ]);
     miniatura.addEventListener('click', function () { abrirLightbox(posicao); });
-    grade.appendChild(miniatura);
-  });
+    return miniatura;
+  }
+
+  /* Sentinela: um elemento invisível logo a seguir à grelha. Quando entra
+     (ou está perto de entrar) no ecrã, desenha o lote seguinte. */
+  const sentinela = U.criar('div', { class: 'galeria__fim', 'aria-hidden': 'true' });
+  sentinela.style.height = '1px';
+  grade.parentNode.insertBefore(sentinela, grade.nextSibling);
+
+  let vigia = null;
+  function pararDeVigiar() {
+    if (vigia) vigia.disconnect();
+    sentinela.remove();
+  }
+
+  desenharMais();
+  if ('IntersectionObserver' in window) {
+    vigia = new IntersectionObserver(function (entradas) {
+      if (entradas[0].isIntersecting && desenhadas < fotos.length) desenharMais();
+    }, { rootMargin: '900px 0px' }); // começa a carregar um pouco antes de chegar ao fim
+    vigia.observe(sentinela);
+  } else {
+    // Navegadores muito antigos: desenha tudo de uma vez
+    while (desenhadas < fotos.length) desenharMais();
+  }
 
 
   /* ======================================================================
