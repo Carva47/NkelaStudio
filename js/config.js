@@ -57,6 +57,18 @@ window.ESTUDIO_CONFIG = {
     }
   },
 
+  /* ----- ÁREA DO CLIENTE (escolha de fotos) -----
+     As fotos dos clientes e as escolhas ficam guardadas no Supabase (supabase.com,
+     conta gratuita). Preencha o endereço do projecto e a chave pública ("anon")
+     que aparecem em Supabase > Project Settings > API. Os passos completos estão
+     em supabase/LEIA-ME.md.
+     Enquanto estiverem vazios, as páginas cliente.html e admin.html funcionam em
+     MODO DEMONSTRAÇÃO (dados só no navegador, para experimentar). */
+  nuvem: {
+    url: '',            // ex.: 'https://abcdefgh.supabase.co'
+    chavePublica: ''    // chave "anon public" (pode ficar no site; é pública por desenho)
+  },
+
   /* ----- REDES SOCIAIS -----
      Cole o endereço completo (https://...). Se deixar vazio (''),
      o ícone dessa rede some do site. */

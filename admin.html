@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <!-- ======================================================================
+       admin.html — PAINEL DO ESTÚDIO (não aparece no menu nem no Google)
+       Entrar com email e palavra-passe, criar o cliente e o código,
+       carregar as fotos e ver as escolhas. Lógica em js/admin.js.
+       ====================================================================== -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administração | Nkela Studios</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#803e1e">
+  <link rel="icon" type="image/png" href="img/marca/favicon.png">
+
+    <!-- Botão flutuante do WhatsApp (sempre visível, lado direito, mais abaixo no ecrã).
+       O texto "Fale connosco" aparece ao passar o rato / dar foco (ver css/componentes.css). -->
+  <a class="whatsapp-flutuante" data-link="whatsapp" target="_blank" rel="noopener noreferrer"
+     aria-label="Falar connosco no WhatsApp">
+    <span class="whatsapp-flutuante__rotulo">Fale connosco</span>
+    <span class="whatsapp-flutuante__icone"><img src="img/icones/whatsapp-branco.png" alt="" width="32" height="32"></span>
+  </a>
+
+  <script>document.documentElement.classList.add('js');</script>
+
+  <link rel="preload" href="fontes/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fontes/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fontes.css">
+  <link rel="stylesheet" href="css/variaveis.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/area-cliente.css">
+</head>
+
+<body data-titulo-proprio class="area-cliente">
+
+  <a class="link-saltar" href="#conteudo">Saltar para o conteúdo</a>
+
+  <!-- Menu: o mesmo do site, mas as ligações voltam à página principal -->
+  <header class="nav" id="nav">
+    <div class="container nav__interior">
+      <a class="marca" href="index.html" aria-label="Ir para o início">
+        <img class="marca__img" alt="" hidden>
+        <span class="marca__texto" data-config="nome"></span>
+      </a>
+
+      <button class="nav__burger" id="btn-menu" type="button"
+              aria-expanded="false" aria-controls="menu-principal"
+              aria-label="Abrir menu">
+        <span class="icone-abrir"  data-icone="menu"  data-tamanho="26"></span>
+        <span class="icone-fechar" data-icone="x"     data-tamanho="26"></span>
+      </button>
+
+      <nav class="nav__menu" id="menu-principal" aria-label="Principal">
+        <ul class="nav__lista">
+          <li><a class="nav__link" href="index.html#inicio">Início</a></li>
+          <li><a class="nav__link" href="index.html#portfolio">Portfólio</a></li>
+          <li><a class="nav__link" href="index.html#loja">Loja</a></li>
+          <li><a class="nav__link" href="index.html#sobre">Sobre</a></li>
+          <li><a class="nav__link" href="index.html#contacto">Contacto</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+
+
+  <main id="conteudo" class="cl">
+    <div class="container">
+
+      <!-- ENTRAR -->
+      <section class="cl-entrada" id="ad-entrada">
+        <p class="secao__etiqueta">Administração</p>
+        <h1 class="cl-titulo">Painel do estúdio</h1>
+        <p class="cl-demo" id="ad-demo" hidden>Modo demonstração: escreva qualquer email e palavra-passe. Os dados ficam só neste navegador.</p>
+        <form class="cl-form" id="ad-form" novalidate>
+          <div class="campo"><label for="ad-email">Email</label>
+            <input id="ad-email" type="email" autocomplete="username" required></div>
+          <div class="campo"><label for="ad-senha">Palavra-passe</label>
+            <input id="ad-senha" type="password" autocomplete="current-password" required>
+            <p class="campo__erro" id="ad-erro" role="alert"></p></div>
+          <button class="btn btn--primario btn--grande btn--bloco" type="submit">Entrar</button>
+        </form>
+      </section>
+
+      <!-- PAINEL -->
+      <section id="ad-painel" hidden>
+        <div class="cl-cabeca">
+          <div>
+            <p class="secao__etiqueta">Administração</p>
+            <h1 class="cl-titulo">Galerias dos clientes</h1>
+          </div>
+          <button class="btn btn--contorno" type="button" id="ad-sair">Sair</button>
+        </div>
+
+        <!-- Lista -->
+        <div id="ad-lista-vista">
+          <form class="ad-novo" id="ad-novo" novalidate>
+            <h2>Nova galeria</h2>
+            <div class="ad-novo__campos">
+              <div class="campo"><label for="ad-cliente">Nome do cliente</label>
+                <input id="ad-cliente" type="text" required placeholder="Ana e Pedro"></div>
+              <div class="campo"><label for="ad-titulo">Título (opcional)</label>
+                <input id="ad-titulo" type="text" placeholder="Casamento, 20 de Dezembro"></div>
+              <div class="campo"><label for="ad-limite">Fotos que pode escolher</label>
+                <input id="ad-limite" type="number" min="1" max="999" value="30" required></div>
+              <div class="campo"><label for="ad-codigo">Código</label>
+                <input id="ad-codigo" type="text" autocomplete="off" spellcheck="false" maxlength="20"></div>
+            </div>
+            <p class="campo__erro" id="ad-novo-erro" role="alert"></p>
+            <button class="btn btn--primario" type="submit">Criar galeria</button>
+          </form>
+
+          <div id="ad-lista" class="ad-lista" aria-live="polite"></div>
+        </div>
+
+        <!-- Detalhe de uma galeria -->
+        <div id="ad-detalhe" hidden>
+          <button class="btn-texto" type="button" id="ad-voltar">← Todas as galerias</button>
+          <h2 class="ad-detalhe__titulo" id="ad-d-titulo"></h2>
+          <p class="ad-detalhe__info" id="ad-d-info"></p>
+
+          <div class="ad-acoes">
+            <label class="btn btn--primario" for="ad-ficheiros">Carregar fotos</label>
+            <input id="ad-ficheiros" type="file" accept="image/*" multiple hidden>
+            <button class="btn btn--contorno" type="button" id="ad-d-link">Copiar link do cliente</button>
+            <button class="btn btn--contorno" type="button" id="ad-d-filtro" aria-pressed="false">Ver só as escolhidas</button>
+            <button class="btn btn--contorno" type="button" id="ad-d-lista" hidden>Copiar lista das escolhidas</button>
+            <button class="btn btn--contorno" type="button" id="ad-d-txt" hidden>Descarregar lista (.txt)</button>
+          </div>
+          <p class="ad-nota" id="ad-d-nota"></p>
+          <div class="cl-barra__fio ad-envio" id="ad-envio" hidden aria-hidden="true"><span id="ad-envio-barra"></span></div>
+          <p class="formulario__estado" id="ad-d-estado" role="status"></p>
+
+          <div class="cl-grade" id="ad-d-grade"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <div class="container">
+
+      <div class="rodape__grade">
+
+        <!-- Coluna 1: marca + frase + redes sociais (ícones da marca) -->
+        <div class="rodape__marca">
+          <div class="marca">
+            <img class="marca__img" alt="" hidden>
+            <span class="marca__texto" data-config="nome"></span>
+          </div>
+          <p>Capturando momentos e criando histórias através de fotografia e vídeo profissionais.</p>
+          <div class="rodape__redes">
+            <a data-link="instagram" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
+              <img src="img/icones/instagram.png" alt="" width="22" height="22"></a>
+            <a data-link="facebook" aria-label="Facebook" target="_blank" rel="noopener noreferrer">
+              <img src="img/icones/facebook.png" alt="" width="22" height="22"></a>
+            <a data-link="tiktok" aria-label="TikTok" target="_blank" rel="noopener noreferrer">
+              <img src="img/icones/tiktok.png" alt="" width="22" height="22"></a>
+          </div>
+        </div>
+
+        <!-- Coluna 2: navegação -->
+        <nav aria-label="Ligações rápidas">
+          <h3>Navegação</h3>
+          <ul>
+            <li><a href="index.html#inicio">Início</a></li>
+            <li><a href="index.html#portfolio">Portfólio</a></li>
+            <li><a href="index.html#loja">Loja</a></li>
+            <li><a href="index.html#sobre">Sobre</a></li>
+            <li><a href="index.html#contacto">Contacto</a></li>
+            <li><a href="cliente.html">Área do cliente</a></li>
+          </ul>
+        </nav>
+
+        <!-- Coluna 3: serviços (as mesmas categorias do portfólio) -->
+        <div>
+          <h3>Serviços</h3>
+          <ul>
+            <li>Casamentos e Noivados</li>
+            <li>Aniversários e Kids</li>
+            <li>Gestantes e New Born</li>
+            <li>Baptísmos</li>
+            <li>Corporativo e Casuais</li>
+          </ul>
+        </div>
+
+        <!-- Coluna 4: contactos -->
+        <div>
+          <h3>Contactos</h3>
+          <ul class="rodape__contactos">
+            <li>
+              <img src="img/icones/telefone.png" alt="" width="18" height="18">
+              <a data-link="telefone" data-config="contacto.telefone"></a>
+            </li>
+            <li>
+              <img src="img/icones/local.png" alt="" width="18" height="18">
+              <a data-link="mapa" target="_blank" rel="noopener noreferrer" data-config="contacto.morada"></a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Barra final: direitos + voltar ao topo. O ano é preenchido pelo main.js -->
+      <div class="rodape__fim">
+        <p>© <span data-ano></span> <span data-config="nome"></span>. Todos os direitos reservados.</p>
+        <a class="rodape__topo" href="#conteudo" aria-label="Voltar ao topo">Voltar ao topo <span aria-hidden="true">↑</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/nuvem.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

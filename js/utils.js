@@ -33,6 +33,7 @@
     menu: '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
     mais: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     menos: '<path d="M5 12h14"/>',
+    visto: '<path d="M20 6 9 17l-5-5"/>',
     lixo: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     'seta-esquerda': '<path d="m15 18-6-6 6-6"/>',
     'seta-direita': '<path d="m9 18 6-6-6-6"/>',
