@@ -67,7 +67,7 @@
       nivel = perfil.nivel;
       vistaEntrada.hidden = true;
       vistaPainel.hidden = false;
-      el('ad-quem').textContent = (perfil.nome ? perfil.nome + ' · ' : '') + NOMES_NIVEL[nivel];
+      el('ad-quem').textContent = (perfil.nome ? perfil.nome + ' · ' : '') + NOMES_NIVEL[nivel] + ' · painel v2';
       // Só administrador e gestor criam galerias; o assistente só carrega fotos
       el('ad-novo').hidden = nivel === 'assistente';
       el('ad-codigo').value = nuvem.gerarCodigo();
