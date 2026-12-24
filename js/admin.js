@@ -32,7 +32,9 @@
   let fotosAtuais = [];
   let soEscolhidas = false;
 
-  if (nuvem.demonstracao) el('ad-demo').hidden = false;
+  let nivel = 'admin';       // nível de acesso de quem entrou (admin | gestor | assistente)
+
+  if (nuvem.demonstracao) { el('ad-demo').hidden = false; el('ad-nivel-demo').hidden = false; }
 
   function formatarData(iso) {
     if (!iso) return '';
@@ -57,11 +59,29 @@
      1. ENTRAR / SAIR
      ====================================================================== */
 
+  const NOMES_NIVEL = { admin: 'Administrador', gestor: 'Gestor', assistente: 'Assistente' };
+
   function mostrarPainel() {
-    vistaEntrada.hidden = true;
-    vistaPainel.hidden = false;
-    el('ad-codigo').value = nuvem.gerarCodigo();
-    carregarLista();
+    // Primeiro descobre QUEM entrou (o nível decide o que se vê)
+    nuvem.perfil().then(function (perfil) {
+      nivel = perfil.nivel;
+      vistaEntrada.hidden = true;
+      vistaPainel.hidden = false;
+      el('ad-quem').textContent = (perfil.nome ? perfil.nome + ' · ' : '') + NOMES_NIVEL[nivel];
+      // Só administrador e gestor criam galerias; o assistente só carrega fotos
+      el('ad-novo').hidden = nivel === 'assistente';
+      el('ad-codigo').value = nuvem.gerarCodigo();
+      carregarLista();
+      document.dispatchEvent(new CustomEvent('admin:perfil', { detail: perfil }));
+    }).catch(function (e) {
+      nuvem.sair().then(function () {
+        vistaPainel.hidden = true;
+        vistaEntrada.hidden = false;
+        el('ad-erro').textContent = e && e.tipo === 'semperfil'
+          ? 'Esta conta ainda não tem acesso. Peça ao administrador para a activar.'
+          : 'Não foi possível entrar. Tente outra vez.';
+      });
+    });
   }
 
   nuvem.temSessao().then(function (tem) { if (tem) mostrarPainel(); });
@@ -72,7 +92,7 @@
     erro.textContent = '';
     const botao = evento.target.querySelector('button[type="submit"]');
     botao.disabled = true;
-    nuvem.entrar(el('ad-email').value.trim(), el('ad-senha').value).then(function () {
+    nuvem.entrar(el('ad-email').value.trim(), el('ad-senha').value, el('ad-nivel').value).then(function () {
       el('ad-senha').value = '';
       mostrarPainel();
     }).catch(function (e) {
@@ -112,14 +132,14 @@
       botao('Abrir', 'btn btn--primario', function () { abrirDetalhe(g); }),
       botao('Copiar link', 'btn btn--contorno', function () { copiar(linkDoCliente(g.codigo), 'Link do cliente copiado.'); })
     ];
-    if (enviada) {
+    if (enviada && nivel !== 'assistente') {
       botoes.push(botao('Reabrir', 'btn btn--contorno', function () {
         if (window.confirm('Reabrir a escolha de ' + g.cliente + '? O cliente poderá mudar as fotos.')) {
           nuvem.reabrir(g.id).then(carregarLista);
         }
       }));
     }
-    botoes.push(botao('Apagar', 'btn btn--contorno ad-perigo', function () {
+    if (nivel !== 'assistente') botoes.push(botao('Apagar', 'btn btn--contorno ad-perigo', function () {
       if (window.confirm('Apagar a galeria de ' + g.cliente + ' e todas as suas fotos? Não dá para desfazer.')) {
         nuvem.apagar(g.id).then(carregarLista).catch(function () { U.mostrarAviso('Não foi possível apagar.'); });
       }

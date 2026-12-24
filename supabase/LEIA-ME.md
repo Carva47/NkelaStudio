@@ -47,3 +47,17 @@ navegador, para experimentar). Para guardar as fotos e escolhas a sério:
 - **Protecção das fotos:** nenhum site consegue bloquear uma captura de ecrã.
   Para dificultar, o cliente só recebe fotos reduzidas, sem botão de descarregar,
   sem "guardar imagem", e as fotos escondem-se ao sair da janela.
+
+## Painel de gestão e níveis de acesso
+
+Execute também o ficheiro `supabase/painel.sql` (SQL Editor → colar → Run). Já foi aplicado no projecto `nkela_studios`.
+
+| Nível | O que vê |
+|---|---|
+| Administrador | Tudo: galerias, serviços com valores e pagamentos, despesas, relatórios de dinheiro e equipa |
+| Gestor | Galerias e serviços **sem valores**; relatórios só com contagens |
+| Assistente | Só galerias: ver e carregar fotos |
+
+**Dar acesso a um colaborador:** em Supabase → Authentication → Users → Add user (email + palavra-passe, com *Auto Confirm User*). Depois, no painel (separador **Equipa**), escolha o nome e o nível dele e clique em **Dar acesso**. Até lá, a conta não consegue entrar.
+
+Os valores e pagamentos só existem em tabelas que a base de dados recusa a quem não é administrador, por isso um gestor não os consegue ver mesmo mexendo no navegador.

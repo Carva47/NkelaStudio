@@ -79,6 +79,12 @@
           <div class="campo"><label for="ad-senha">Palavra-passe</label>
             <input id="ad-senha" type="password" autocomplete="current-password" required>
             <p class="campo__erro" id="ad-erro" role="alert"></p></div>
+          <div class="campo" id="ad-nivel-demo" hidden><label for="ad-nivel">Entrar como (só na demonstração)</label>
+            <select id="ad-nivel">
+              <option value="admin">Administrador</option>
+              <option value="gestor">Gestor</option>
+              <option value="assistente">Assistente</option>
+            </select></div>
           <button class="btn btn--primario btn--grande btn--bloco" type="submit">Entrar</button>
         </form>
       </section>
@@ -88,10 +94,22 @@
         <div class="cl-cabeca">
           <div>
             <p class="secao__etiqueta">Administração</p>
-            <h1 class="cl-titulo">Galerias dos clientes</h1>
+            <h1 class="cl-titulo">Painel do estúdio</h1>
+            <p class="ad-quem" id="ad-quem"></p>
           </div>
           <button class="btn btn--contorno" type="button" id="ad-sair">Sair</button>
         </div>
+
+        <!-- Separadores (cada nível de acesso vê só os seus) -->
+        <div class="ad-tabs" role="tablist" aria-label="Secções do painel" id="ad-tabs">
+          <button type="button" role="tab" class="ad-tab" data-tab="galerias" aria-selected="true">Galerias</button>
+          <button type="button" role="tab" class="ad-tab" data-tab="servicos" aria-selected="false" hidden>Serviços</button>
+          <button type="button" role="tab" class="ad-tab" data-tab="despesas" aria-selected="false" hidden>Despesas</button>
+          <button type="button" role="tab" class="ad-tab" data-tab="relatorios" aria-selected="false" hidden>Relatórios</button>
+          <button type="button" role="tab" class="ad-tab" data-tab="equipa" aria-selected="false" hidden>Equipa</button>
+        </div>
+
+        <div id="ad-sec-galerias" data-sec="galerias">
 
         <!-- Lista -->
         <div id="ad-lista-vista">
@@ -133,6 +151,67 @@
           <p class="formulario__estado" id="ad-d-estado" role="status"></p>
 
           <div class="cl-grade" id="ad-d-grade"></div>
+        </div>
+        </div><!-- /galerias -->
+
+        <!-- SERVIÇOS -->
+        <div id="ad-sec-servicos" data-sec="servicos" hidden>
+          <form class="ad-novo" id="sv-form" novalidate>
+            <h2 id="sv-form-titulo">Novo serviço feito</h2>
+            <div class="ad-novo__campos">
+              <div class="campo"><label for="sv-cliente">Cliente</label>
+                <input id="sv-cliente" type="text" required placeholder="Ana e Pedro"></div>
+              <div class="campo"><label for="sv-tipo">Tipo de serviço</label>
+                <select id="sv-tipo" required></select></div>
+              <div class="campo"><label for="sv-data">Data</label>
+                <input id="sv-data" type="date" required></div>
+              <div class="campo" data-so-admin><label for="sv-valor">Valor total (Kz)</label>
+                <input id="sv-valor" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+              <div class="campo"><label for="sv-notas">Notas (opcional)</label>
+                <input id="sv-notas" type="text"></div>
+            </div>
+            <p class="campo__erro" id="sv-erro" role="alert"></p>
+            <div class="ad-cartao__botoes">
+              <button class="btn btn--primario" type="submit" id="sv-guardar">Guardar serviço</button>
+              <button class="btn btn--contorno" type="button" id="sv-cancelar" hidden>Cancelar edição</button>
+            </div>
+          </form>
+          <div class="campo ad-pesquisa"><label for="sv-pesquisa">Procurar</label>
+            <input id="sv-pesquisa" type="search" placeholder="Nome do cliente ou tipo"></div>
+          <div id="sv-lista" class="ad-lista" aria-live="polite"></div>
+        </div>
+
+        <!-- DESPESAS -->
+        <div id="ad-sec-despesas" data-sec="despesas" hidden>
+          <form class="ad-novo" id="dp-form" novalidate>
+            <h2>Nova despesa</h2>
+            <div class="ad-novo__campos">
+              <div class="campo"><label for="dp-descricao">Descrição</label>
+                <input id="dp-descricao" type="text" required placeholder="Renda do estúdio"></div>
+              <div class="campo"><label for="dp-categoria">Categoria</label>
+                <select id="dp-categoria" required></select></div>
+              <div class="campo"><label for="dp-valor">Valor (Kz)</label>
+                <input id="dp-valor" type="number" min="1" step="1" inputmode="numeric" required></div>
+              <div class="campo"><label for="dp-data">Data</label>
+                <input id="dp-data" type="date" required></div>
+            </div>
+            <p class="campo__erro" id="dp-erro" role="alert"></p>
+            <button class="btn btn--primario" type="submit">Guardar despesa</button>
+          </form>
+          <p class="ad-resumo" id="dp-resumo"></p>
+          <div id="dp-lista" class="ad-lista" aria-live="polite"></div>
+        </div>
+
+        <!-- RELATÓRIOS -->
+        <div id="ad-sec-relatorios" data-sec="relatorios" hidden>
+          <div class="campo ad-ano"><label for="rl-ano">Ano</label><select id="rl-ano"></select></div>
+          <div id="rl-conteudo"></div>
+        </div>
+
+        <!-- EQUIPA -->
+        <div id="ad-sec-equipa" data-sec="equipa" hidden>
+          <p class="cl-texto">Quem pode entrar no painel e o que pode fazer. Para dar acesso a uma pessoa nova: crie a conta dela no Supabase (Authentication → Users → Add user, com “Auto Confirm User”) e depois escolha aqui o nível dela.</p>
+          <div id="eq-lista" class="ad-lista" aria-live="polite"></div>
         </div>
       </section>
 
@@ -214,6 +293,7 @@
   <script src="js/utils.js"></script>
   <script src="js/nuvem.js"></script>
   <script src="js/admin.js"></script>
+  <script src="js/gestao.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

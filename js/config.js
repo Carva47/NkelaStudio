@@ -64,6 +64,15 @@ window.ESTUDIO_CONFIG = {
      em supabase/LEIA-ME.md.
      Enquanto estiverem vazios, as páginas cliente.html e admin.html funcionam em
      MODO DEMONSTRAÇÃO (dados só no navegador, para experimentar). */
+  /* Painel de gestão (admin.html): listas que aparecem nos formulários.
+     Pode acrescentar ou mudar à vontade — é só texto. */
+  painel: {
+    tiposServico: ['Casamento', 'Noivado', 'Chá de panelas', 'Aniversário Adulto', 'Aniversário Kids', 'Gestante',
+      'New Born', 'Baptismo', 'Sessão simples', 'Corporativo', 'Quadro', 'Álbum', 'Vídeo', 'Outro'],
+    categoriasDespesa: ['Renda', 'Equipamento', 'Impressão', 'Transporte', 'Salários', 'Marketing', 'Outros'],
+    moeda: 'Kz'
+  },
+
   nuvem: {
     url: 'https://btarfxeggzptophkoonc.supabase.co',   // projecto nkela_studios
     chavePublica: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ0YXJmeGVnZ3pwdG9waGtvb25jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMTc3NjgsImV4cCI6MjExMzU5Mzc2OH0.0VUcILCJkTi4d3WBWmYwUNJg8hi039zHNqSwAYfWcoE'  // chave "anon public" (pode ficar no site; é pública por desenho)

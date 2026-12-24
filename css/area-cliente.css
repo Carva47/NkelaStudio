@@ -157,3 +157,93 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .ad-detalhe .cl-foto__marca--fixa { bottom: 1.6rem; }
+
+/* ==========================================================================
+   PAINEL DE GESTÃO (admin.html): separadores, serviços, despesas, relatórios
+   ========================================================================== */
+.ad-quem { color: var(--cor-texto-mudo); font-size: 0.95rem; }
+
+/* Separadores: numa linha, com deslize lateral no telemóvel */
+.ad-tabs { display: flex; gap: 0.4rem; margin: 1.25rem 0 1.5rem; overflow-x: auto; border-bottom: 1px solid var(--cor-borda); scrollbar-width: none; }
+.ad-tabs::-webkit-scrollbar { display: none; }
+.ad-tab { flex: none; padding: 0.7rem 1.1rem; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--cor-texto-mudo); font: inherit; font-weight: 600; cursor: pointer; }
+.ad-tab:hover { color: var(--cor-texto); }
+.ad-tab[aria-selected="true"] { color: var(--cor-primaria); border-bottom-color: var(--cor-primaria); }
+.ad-tab:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: -2px; }
+.ad-tab[hidden] { display: none; }
+
+.ad-pesquisa { max-width: 24rem; margin: 1.25rem 0; }
+.ad-etiqueta--falta { border-color: var(--cor-primaria); color: var(--cor-primaria); }
+.ad-resumo { margin: 1.25rem 0; color: var(--cor-texto-suave); }
+.ad-ano { max-width: 10rem; margin-bottom: 1.25rem; }
+
+/* Cartão numa só linha (despesas) */
+.ad-cartao--linha { grid-template-columns: 1fr auto; align-items: center; }
+.ad-cartao--linha .btn { grid-column: 1 / -1; justify-self: start; padding: 0.4rem 0.9rem; font-size: 0.85rem; }
+.ad-valor { color: var(--cor-primaria); white-space: nowrap; }
+@media (min-width: 640px) { .ad-cartao--linha { grid-template-columns: 1fr auto auto; } .ad-cartao--linha .btn { grid-column: auto; } }
+
+/* Pagamentos dentro do cartão de serviço */
+.ad-pagamentos { display: grid; gap: 0.6rem; padding-top: 0.6rem; border-top: 1px dashed var(--cor-borda); }
+.ad-pag-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: 0.9rem; }
+.ad-pag-lista li { display: flex; align-items: center; gap: 0.75rem; }
+.ad-pag-lista li span { flex: 1; color: var(--cor-texto-suave); }
+.ad-pag-x { background: none; border: 0; color: var(--cor-texto-mudo); font-size: 1.3rem; line-height: 1; cursor: pointer; padding: 0 0.3rem; }
+.ad-pag-x:hover { color: var(--cor-erro); }
+.ad-pag-novo { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.ad-pag-novo input, .ad-pag-novo select { min-width: 0; }
+.ad-pag-novo .btn { grid-column: 1 / -1; padding: 0.5rem 1rem; font-size: 0.9rem; }
+@media (min-width: 720px) { .ad-pag-novo { grid-template-columns: 1fr 1fr 1fr auto; } .ad-pag-novo .btn { grid-column: auto; } }
+
+/* Relatórios */
+.rl-indicadores { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+@media (min-width: 900px) { .rl-indicadores { grid-template-columns: repeat(4, 1fr); } }
+.rl-ind { display: grid; gap: 0.25rem; padding: 1rem; background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda); border-radius: 0.75rem; }
+.rl-ind span { color: var(--cor-texto-mudo); font-size: 0.85rem; }
+.rl-ind strong { font-size: clamp(1.05rem, 3.6vw, 1.5rem); overflow-wrap: anywhere; }
+.rl-ind--bom strong { color: var(--cor-sucesso); }
+.rl-ind--mau strong { color: var(--cor-erro); }
+.rl-ind--aviso strong { color: var(--cor-primaria); }
+.rl-secao { margin: 0 0 2rem; }
+.rl-secao h2 { font-size: 1.25rem; margin-bottom: 0.25rem; }
+.rl-barras { display: grid; gap: 0.5rem; margin: 0.9rem 0; }
+.rl-linha { display: grid; grid-template-columns: 7.5rem 1fr auto; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
+.rl-nome { color: var(--cor-texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-pista { height: 0.8rem; background: var(--cor-borda); border-radius: 0.4rem; overflow: hidden; }
+.rl-fio { display: block; height: 100%; background: var(--cor-primaria); border-radius: 0.4rem; }
+.rl-num { min-width: 3rem; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .rl-linha { grid-template-columns: 5rem 1fr auto; font-size: 0.82rem; } }
+.rl-tabela-caixa { overflow-x: auto; margin-top: 1rem; }
+.rl-tabela { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.rl-tabela th, .rl-tabela td { padding: 0.5rem 0.6rem; text-align: right; border-bottom: 1px solid var(--cor-borda); white-space: nowrap; }
+.rl-tabela th:first-child, .rl-tabela td:first-child { text-align: left; }
+.rl-pos { color: var(--cor-sucesso); }
+.rl-neg { color: var(--cor-erro); }
+.rl-divida { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 0.6rem 0; border-bottom: 1px solid var(--cor-borda); }
+.rl-divida strong { color: var(--cor-primaria); }
+
+/* Equipa */
+.eq-titulo { font-size: 1.2rem; margin-top: 0.75rem; }
+.eq-campos { display: grid; gap: 0.5rem; }
+.eq-activo { display: flex; align-items: center; gap: 0.4rem; }
+.eq-campos .btn { justify-self: start; padding: 0.5rem 1.2rem; font-size: 0.9rem; }
+@media (min-width: 720px) { .eq-campos { grid-template-columns: 1fr 12rem auto auto; align-items: center; } }
+
+/* Campos soltos do painel (pagamentos, equipa) e listas escolhíveis, no mesmo estilo escuro dos outros campos */
+.ad-pag-novo input, .ad-pag-novo select, .eq-campos input[type="text"], .eq-campos select,
+.campo select, .ad-ano select {
+  width: 100%; padding: 0.6rem 0.8rem; font: inherit; font-size: 0.92rem;
+  background: var(--cor-fundo); border: 1px solid var(--cor-borda); border-radius: var(--raio); color: #fff;
+  color-scheme: dark;
+}
+.ad-pag-novo input:focus, .ad-pag-novo select:focus, .eq-campos input:focus, .eq-campos select:focus, .campo select:focus {
+  outline: none; border-color: var(--cor-primaria);
+}
+.campo select { padding: 0.7rem 0.9rem; }
+.campo input[type="date"] { color-scheme: dark; }
+.rl-fio--mau { background: var(--cor-erro); }
+.rl-legenda { display: flex; gap: 1rem; font-size: 0.85rem; color: var(--cor-texto-mudo); }
+.rl-legenda i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--cor-primaria); margin-right: 0.35rem; }
+.rl-legenda i.mau { background: var(--cor-erro); }
+.rl-duplo { display: grid; gap: 0.2rem; }
+.rl-duplo .rl-pista { height: 0.5rem; }

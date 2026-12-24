@@ -116,6 +116,63 @@
       return dados;
     }
 
+
+    /* Serviços, despesas e equipa de demonstração (guardados à parte das galerias) */
+    const CHAVE_GESTAO = 'nk_demo_gestao_v1';
+    function lerGestao() {
+      try {
+        const g = JSON.parse(localStorage.getItem(CHAVE_GESTAO));
+        if (g && g.servicos) return g;
+      } catch (e) { /* sem dados ainda */ }
+      return semearGestao();
+    }
+    function gravarGestao(dados) {
+      try { localStorage.setItem(CHAVE_GESTAO, JSON.stringify(dados)); }
+      catch (e) { throw erro('espaco', 'Sem espaço no navegador (modo demonstração).'); }
+    }
+    function semearGestao() {
+      const ano = new Date().getFullYear();
+      function d(mes, dia) { return ano + '-' + String(mes).padStart(2, '0') + '-' + String(dia).padStart(2, '0'); }
+      function sv(cliente, tipo, mes, dia, valor, pagamentos) {
+        return { id: uuid(), cliente: cliente, tipo: tipo, data: d(mes, dia), notas: '', valor: valor,
+          pagamentos: pagamentos.map(function (p) { return { id: uuid(), valor: p[0], data: d(p[1], p[2]), metodo: p[3] || 'Transferência' }; }) };
+      }
+      const dados = {
+        servicos: [
+          sv('Ana e Pedro', 'Casamento', 3, 12, 450000, [[200000, 2, 20], [250000, 3, 12]]),
+          sv('Família Costa', 'Sessão simples', 3, 25, 60000, [[60000, 3, 25, 'Dinheiro']]),
+          sv('Maria João', 'Gestante', 4, 8, 90000, [[90000, 4, 8]]),
+          sv('Aurora (1 aninho)', 'Aniversário Kids', 5, 17, 150000, [[75000, 5, 1], [75000, 5, 17]]),
+          sv('Empresa Carex', 'Corporativo', 6, 3, 220000, [[110000, 6, 3]]),
+          sv('Carla e Tiago', 'Noivado', 6, 21, 140000, [[140000, 6, 21]]),
+          sv('Bebé Miguel', 'New Born', 7, 9, 120000, [[60000, 7, 9]]),
+          sv('Joana Pires', 'Quadro', 8, 14, 45000, [[45000, 8, 14, 'Multicaixa']]),
+          sv('Família Neto', 'Baptismo', 9, 6, 110000, [[110000, 9, 6]]),
+          sv('Sónia e Edgar', 'Casamento', 9, 27, 520000, [[260000, 9, 1]]),
+          sv('Lúcia Dias', 'Aniversário Adulto', 10, 11, 130000, [[130000, 10, 11]]),
+          sv('Rute Manuel', 'Chá de panelas', 11, 15, 100000, [[50000, 11, 15]]),
+          sv('Casamento Sebastião', 'Casamento', 12, 5, 480000, [[240000, 11, 20]])
+        ],
+        despesas: [
+          { id: uuid(), descricao: 'Renda do estúdio', categoria: 'Renda', valor: 150000, data: d(1, 5) },
+          { id: uuid(), descricao: 'Renda do estúdio', categoria: 'Renda', valor: 150000, data: d(2, 5) },
+          { id: uuid(), descricao: 'Renda do estúdio', categoria: 'Renda', valor: 150000, data: d(3, 5) },
+          { id: uuid(), descricao: 'Lente 50mm', categoria: 'Equipamento', valor: 280000, data: d(4, 10) },
+          { id: uuid(), descricao: 'Impressão de quadros', categoria: 'Impressão', valor: 60000, data: d(5, 20) },
+          { id: uuid(), descricao: 'Combustível e transporte', categoria: 'Transporte', valor: 35000, data: d(6, 14) },
+          { id: uuid(), descricao: 'Publicidade Instagram', categoria: 'Marketing', valor: 40000, data: d(9, 2) },
+          { id: uuid(), descricao: 'Renda do estúdio', categoria: 'Renda', valor: 150000, data: d(10, 5) }
+        ],
+        equipa: [
+          { user_id: 'demo-1', email: 'admin@nkelastudios.ao', nome: 'Administrador', nivel: 'admin', activo: true },
+          { user_id: 'demo-2', email: 'gestor@nkelastudios.ao', nome: 'Gestor', nivel: 'gestor', activo: true },
+          { user_id: 'demo-3', email: 'novo@nkelastudios.ao', nome: null, nivel: null, activo: null }
+        ]
+      };
+      try { localStorage.setItem(CHAVE_GESTAO, JSON.stringify(dados)); } catch (e) { /* ignora */ }
+      return dados;
+    }
+
     function acharPorCodigo(dados, codigo) {
       const c = limparCodigo(codigo);
       return dados.galerias.find(function (g) { return g.codigo === c; });
@@ -173,9 +230,10 @@
         return Promise.resolve(contar(g));
       },
 
-      entrar: function (email, senha) {
+      entrar: function (email, senha, nivel) {
         if (!email || !senha) return Promise.reject(erro('login'));
         sessionStorage.setItem('nk_demo_admin', '1');
+        sessionStorage.setItem('nk_demo_nivel', nivel || 'admin');
         return Promise.resolve();
       },
       sair: function () { sessionStorage.removeItem('nk_demo_admin'); return Promise.resolve(); },
@@ -235,6 +293,85 @@
         dados.galerias = dados.galerias.filter(function (g) { return g.id !== galeriaId; });
         gravar(dados);
         return Promise.resolve();
+      },
+
+      /* ----- NÍVEL, SERVIÇOS, PAGAMENTOS, DESPESAS, EQUIPA (demonstração) ----- */
+      perfil: function () {
+        const nivel = sessionStorage.getItem('nk_demo_nivel') || 'admin';
+        return Promise.resolve({ nome: 'Demonstração', nivel: nivel, email: 'demo@nkelastudios.ao' });
+      },
+
+      servicos: function () {
+        const dados = lerGestao();
+        const admin = (sessionStorage.getItem('nk_demo_nivel') || 'admin') === 'admin';
+        return Promise.resolve(dados.servicos.map(function (sv) {
+          const pagos = sv.pagamentos.reduce(function (t, p) { return t + p.valor; }, 0);
+          return {
+            id: sv.id, cliente: sv.cliente, tipo: sv.tipo, data: sv.data, notas: sv.notas,
+            valor: admin ? sv.valor : null, pago: admin ? pagos : null,
+            pagamentos: admin ? sv.pagamentos.slice() : []
+          };
+        }).sort(function (a, b) { return a.data < b.data ? 1 : -1; }));
+      },
+      criarServico: function (d) {
+        const dados = lerGestao();
+        const admin = (sessionStorage.getItem('nk_demo_nivel') || 'admin') === 'admin';
+        dados.servicos.push({ id: uuid(), cliente: d.cliente, tipo: d.tipo, data: d.data, notas: d.notas || '',
+          valor: admin ? Number(d.valor) || 0 : 0, pagamentos: [] });
+        gravarGestao(dados); return Promise.resolve();
+      },
+      editarServico: function (id, d) {
+        const dados = lerGestao();
+        const sv = dados.servicos.find(function (x) { return x.id === id; });
+        if (sv) {
+          sv.cliente = d.cliente; sv.tipo = d.tipo; sv.data = d.data; sv.notas = d.notas || '';
+          if ((sessionStorage.getItem('nk_demo_nivel') || 'admin') === 'admin' && d.valor !== undefined) sv.valor = Number(d.valor) || 0;
+          gravarGestao(dados);
+        }
+        return Promise.resolve();
+      },
+      apagarServico: function (id) {
+        const dados = lerGestao();
+        dados.servicos = dados.servicos.filter(function (x) { return x.id !== id; });
+        gravarGestao(dados); return Promise.resolve();
+      },
+      adicionarPagamento: function (servicoId, p) {
+        const dados = lerGestao();
+        const sv = dados.servicos.find(function (x) { return x.id === servicoId; });
+        if (sv) { sv.pagamentos.push({ id: uuid(), valor: Number(p.valor), data: p.data, metodo: p.metodo || '' }); gravarGestao(dados); }
+        return Promise.resolve();
+      },
+      apagarPagamento: function (id) {
+        const dados = lerGestao();
+        dados.servicos.forEach(function (sv) { sv.pagamentos = sv.pagamentos.filter(function (p) { return p.id !== id; }); });
+        gravarGestao(dados); return Promise.resolve();
+      },
+      despesas: function () {
+        return Promise.resolve(lerGestao().despesas.slice().sort(function (a, b) { return a.data < b.data ? 1 : -1; }));
+      },
+      criarDespesa: function (d) {
+        const dados = lerGestao();
+        dados.despesas.push({ id: uuid(), descricao: d.descricao, categoria: d.categoria, valor: Number(d.valor), data: d.data });
+        gravarGestao(dados); return Promise.resolve();
+      },
+      apagarDespesa: function (id) {
+        const dados = lerGestao();
+        dados.despesas = dados.despesas.filter(function (x) { return x.id !== id; });
+        gravarGestao(dados); return Promise.resolve();
+      },
+      equipa: function () {
+        const dados = lerGestao();
+        return Promise.resolve(dados.equipa.slice());
+      },
+      definirPerfil: function (userId, nome, nivel, activo) {
+        const dados = lerGestao();
+        const m = dados.equipa.find(function (x) { return x.user_id === userId; });
+        if (m) {
+          const outroAdmin = dados.equipa.some(function (x) { return x.user_id !== userId && x.nivel === 'admin' && x.activo; });
+          if (m.nivel === 'admin' && m.activo && (nivel !== 'admin' || !activo) && !outroAdmin) return Promise.reject(erro('ultimo_admin'));
+          m.nome = nome; m.nivel = nivel; m.activo = activo; gravarGestao(dados);
+        }
+        return Promise.resolve();
       }
     };
   }
@@ -246,6 +383,7 @@
 
   function criarSupabase() {
     let promessaCliente = null;
+    let nivelAtual = null;   // nível do utilizador com sessão (admin | gestor | assistente)
     const base = cfg.url.replace(/\/+$/, '');
     const urlPublica = base + '/storage/v1/object/public/' + PASTA + '/';
 
@@ -269,6 +407,8 @@
       const msg = (e && e.message) || '';
       if (/limite/.test(msg)) return erro('limite');
       if (/fechada/.test(msg)) return erro('fechada');
+      if (/ultimo_admin/.test(msg)) return erro('ultimo_admin');
+      if (/sem_acesso|row-level security|permission denied/i.test(msg)) return erro('acesso', msg);
       if (/codigo/.test(msg)) return erro('codigo');
       if (/Invalid login|invalid_credentials|Invalid credentials/i.test(msg)) return erro('login');
       if (/fetch|network|Failed/i.test(msg)) return erro('rede', msg);
@@ -406,6 +546,100 @@
           return ficheiros.length ? sbGlobal.storage.from(PASTA).remove(ficheiros) : null;
         }).then(function () {
           return comTraducao(sbGlobal.from('galerias').delete().eq('id', galeriaId));
+        }).then(function () {});
+      },
+
+      /* ----- NÍVEL, SERVIÇOS, PAGAMENTOS, DESPESAS, EQUIPA ----- */
+      perfil: function () {
+        return cliente().then(function (sb) { return comTraducao(sb.rpc('meu_perfil')); })
+          .then(function (r) {
+            if (!r.data) throw erro('semperfil');
+            nivelAtual = r.data.nivel;
+            return r.data;
+          });
+      },
+
+      servicos: function () {
+        const admin = nivelAtual === 'admin';
+        const colunas = admin ? '*, servico_valores(valor), pagamentos(id, valor, data, metodo)' : '*';
+        return cliente().then(function (sb) {
+          return comTraducao(sb.from('servicos').select(colunas)
+            .order('data', { ascending: false }).order('criado_em', { ascending: false }));
+        }).then(function (r) {
+          return r.data.map(function (s) {
+            let valor = null, pagamentos = [], pago = null;
+            if (admin) {
+              const v = Array.isArray(s.servico_valores) ? s.servico_valores[0] : s.servico_valores;
+              valor = v ? Number(v.valor) : 0;
+              pagamentos = (s.pagamentos || []).map(function (p) {
+                return { id: p.id, valor: Number(p.valor), data: p.data, metodo: p.metodo };
+              }).sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+              pago = pagamentos.reduce(function (t, p) { return t + p.valor; }, 0);
+            }
+            return { id: s.id, cliente: s.cliente, tipo: s.tipo, data: s.data, notas: s.notas,
+                     valor: valor, pago: pago, pagamentos: pagamentos };
+          });
+        });
+      },
+      criarServico: function (d) {
+        const admin = nivelAtual === 'admin';
+        let sbGlobal;
+        return cliente().then(function (sb) {
+          sbGlobal = sb;
+          return sb.from('servicos').insert({ cliente: d.cliente, tipo: d.tipo, data: d.data, notas: d.notas || null }).select('id').single();
+        }).then(function (r) {
+          if (r.error) throw traduzir(r.error);
+          if (!admin) return null;
+          return sbGlobal.from('servico_valores').insert({ servico_id: r.data.id, valor: Number(d.valor) || 0 });
+        }).then(function (r) { if (r && r.error) throw traduzir(r.error); });
+      },
+      editarServico: function (id, d) {
+        const admin = nivelAtual === 'admin';
+        let sbGlobal;
+        return cliente().then(function (sb) {
+          sbGlobal = sb;
+          return sb.from('servicos').update({ cliente: d.cliente, tipo: d.tipo, data: d.data, notas: d.notas || null }).eq('id', id);
+        }).then(function (r) {
+          if (r.error) throw traduzir(r.error);
+          if (!admin || d.valor === undefined) return null;
+          return sbGlobal.from('servico_valores').upsert({ servico_id: id, valor: Number(d.valor) || 0 });
+        }).then(function (r) { if (r && r.error) throw traduzir(r.error); });
+      },
+      apagarServico: function (id) {
+        return cliente().then(function (sb) { return comTraducao(sb.from('servicos').delete().eq('id', id)); }).then(function () {});
+      },
+      adicionarPagamento: function (servicoId, p) {
+        return cliente().then(function (sb) {
+          return comTraducao(sb.from('pagamentos').insert({ servico_id: servicoId, valor: Number(p.valor), data: p.data, metodo: p.metodo || null }));
+        }).then(function () {});
+      },
+      apagarPagamento: function (id) {
+        return cliente().then(function (sb) { return comTraducao(sb.from('pagamentos').delete().eq('id', id)); }).then(function () {});
+      },
+      despesas: function () {
+        return cliente().then(function (sb) {
+          return comTraducao(sb.from('despesas').select('*').order('data', { ascending: false }));
+        }).then(function (r) {
+          return r.data.map(function (x) {
+            return { id: x.id, descricao: x.descricao, categoria: x.categoria, valor: Number(x.valor), data: x.data };
+          });
+        });
+      },
+      criarDespesa: function (d) {
+        return cliente().then(function (sb) {
+          return comTraducao(sb.from('despesas').insert({ descricao: d.descricao, categoria: d.categoria, valor: Number(d.valor), data: d.data }));
+        }).then(function () {});
+      },
+      apagarDespesa: function (id) {
+        return cliente().then(function (sb) { return comTraducao(sb.from('despesas').delete().eq('id', id)); }).then(function () {});
+      },
+      equipa: function () {
+        return cliente().then(function (sb) { return comTraducao(sb.rpc('listar_equipa')); })
+          .then(function (r) { return r.data; });
+      },
+      definirPerfil: function (userId, nome, nivel, activo) {
+        return cliente().then(function (sb) {
+          return comTraducao(sb.rpc('definir_perfil', { p_user: userId, p_nome: nome, p_nivel: nivel, p_activo: activo }));
         }).then(function () {});
       }
     };
