@@ -247,3 +247,4 @@
 .rl-legenda i.mau { background: var(--cor-erro); }
 .rl-duplo { display: grid; gap: 0.2rem; }
 .rl-duplo .rl-pista { height: 0.5rem; }
+.ad-tabs[hidden] { display: none; }

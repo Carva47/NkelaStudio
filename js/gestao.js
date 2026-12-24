@@ -111,13 +111,17 @@
     if (b && !b.hidden) irPara(b.dataset.tab);
   });
 
-  document.addEventListener('admin:perfil', function (e) {
-    nivel = e.detail.nivel;
+  function iniciar(perfil) {
+    nivel = perfil.nivel;
     editandoId = null;
     el('sv-data').value = hoje();
     el('dp-data').value = hoje();
     montarSeparadores();
-  });
+  }
+
+  document.addEventListener('admin:perfil', function (e) { iniciar(e.detail); });
+  // Se o admin.js já tinha avisado antes deste ficheiro carregar (sessão já iniciada), usa o perfil guardado
+  if (Estudio.perfilActual) iniciar(Estudio.perfilActual);
 
   opcoes(el('sv-tipo'), TIPOS);
   opcoes(el('dp-categoria'), CATEGORIAS);

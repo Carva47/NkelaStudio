@@ -72,6 +72,7 @@
       el('ad-novo').hidden = nivel === 'assistente';
       el('ad-codigo').value = nuvem.gerarCodigo();
       carregarLista();
+      Estudio.perfilActual = perfil;   // guardado também, para o gestao.js que carregue depois
       document.dispatchEvent(new CustomEvent('admin:perfil', { detail: perfil }));
     }).catch(function (e) {
       nuvem.sair().then(function () {
