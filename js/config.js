@@ -65,8 +65,8 @@ window.ESTUDIO_CONFIG = {
      Enquanto estiverem vazios, as páginas cliente.html e admin.html funcionam em
      MODO DEMONSTRAÇÃO (dados só no navegador, para experimentar). */
   nuvem: {
-    url: '',            // ex.: 'https://abcdefgh.supabase.co'
-    chavePublica: ''    // chave "anon public" (pode ficar no site; é pública por desenho)
+    url: 'https://btarfxeggzptophkoonc.supabase.co',   // projecto nkela_studios
+    chavePublica: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ0YXJmeGVnZ3pwdG9waGtvb25jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMTc3NjgsImV4cCI6MjExMzU5Mzc2OH0.0VUcILCJkTi4d3WBWmYwUNJg8hi039zHNqSwAYfWcoE'  // chave "anon public" (pode ficar no site; é pública por desenho)
   },
 
   /* ----- REDES SOCIAIS -----
