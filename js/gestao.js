@@ -117,6 +117,10 @@
     el('sv-data').value = hoje();
     el('dp-data').value = hoje();
     montarSeparadores();
+    // DIAGNÓSTICO TEMPORÁRIO
+    const q = el('ad-quem');
+    q.textContent += ' · nivel=' + nivel + ' · separadores=' + document.querySelectorAll('#ad-tabs .ad-tab:not([hidden])').length +
+      ' · barra ' + (el('ad-tabs').hidden ? 'escondida' : 'visivel');
   }
 
   document.addEventListener('admin:perfil', function (e) { iniciar(e.detail); });
