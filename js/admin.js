@@ -32,12 +32,6 @@
   let fotosAtuais = [];
   let soEscolhidas = false;
 
-  // DIAGNÓSTICO TEMPORÁRIO: mostra na linha do nível qualquer erro de JavaScript da página
-  window.addEventListener('error', function (e) {
-    const q = document.getElementById('ad-quem');
-    if (q) q.textContent += ' · erro: ' + e.message + ' (' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ')';
-  });
-
   let nivel = 'admin';       // nível de acesso de quem entrou (admin | gestor | assistente)
 
   if (nuvem.demonstracao) { el('ad-demo').hidden = false; el('ad-nivel-demo').hidden = false; }
@@ -73,7 +67,7 @@
       nivel = perfil.nivel;
       vistaEntrada.hidden = true;
       vistaPainel.hidden = false;
-      el('ad-quem').textContent = (perfil.nome ? perfil.nome + ' · ' : '') + NOMES_NIVEL[nivel] + ' · painel v2';
+      el('ad-quem').textContent = (perfil.nome ? perfil.nome + ' · ' : '') + NOMES_NIVEL[nivel] + ' · painel v3';
       // Só administrador e gestor criam galerias; o assistente só carrega fotos
       el('ad-novo').hidden = nivel === 'assistente';
       el('ad-codigo').value = nuvem.gerarCodigo();

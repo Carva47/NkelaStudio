@@ -101,15 +101,15 @@
         </div>
 
         <!-- Separadores (cada nível de acesso vê só os seus) -->
-        <div class="ad-tabs" role="tablist" aria-label="Secções do painel" id="ad-tabs">
-          <button type="button" role="tab" class="ad-tab" data-tab="galerias" aria-selected="true">Galerias</button>
-          <button type="button" role="tab" class="ad-tab" data-tab="servicos" aria-selected="false" hidden>Serviços</button>
-          <button type="button" role="tab" class="ad-tab" data-tab="despesas" aria-selected="false" hidden>Despesas</button>
-          <button type="button" role="tab" class="ad-tab" data-tab="relatorios" aria-selected="false" hidden>Relatórios</button>
-          <button type="button" role="tab" class="ad-tab" data-tab="equipa" aria-selected="false" hidden>Equipa</button>
+        <div class="pn-separadores" role="tablist" aria-label="Secções do painel" id="pn-separadores">
+          <button type="button" role="tab" class="pn-separador" data-tab="galerias" aria-selected="true">Galerias</button>
+          <button type="button" role="tab" class="pn-separador" data-tab="servicos" aria-selected="false" hidden>Serviços</button>
+          <button type="button" role="tab" class="pn-separador" data-tab="despesas" aria-selected="false" hidden>Despesas</button>
+          <button type="button" role="tab" class="pn-separador" data-tab="relatorios" aria-selected="false" hidden>Relatórios</button>
+          <button type="button" role="tab" class="pn-separador" data-tab="equipa" aria-selected="false" hidden>Equipa</button>
         </div>
 
-        <div id="ad-sec-galerias" data-sec="galerias">
+        <div id="pn-sec-galerias" data-sec="galerias">
 
         <!-- Lista -->
         <div id="ad-lista-vista">
@@ -155,7 +155,7 @@
         </div><!-- /galerias -->
 
         <!-- SERVIÇOS -->
-        <div id="ad-sec-servicos" data-sec="servicos" hidden>
+        <div id="pn-sec-servicos" data-sec="servicos" hidden>
           <form class="ad-novo" id="sv-form" novalidate>
             <h2 id="sv-form-titulo">Novo serviço feito</h2>
             <div class="ad-novo__campos">
@@ -176,13 +176,13 @@
               <button class="btn btn--contorno" type="button" id="sv-cancelar" hidden>Cancelar edição</button>
             </div>
           </form>
-          <div class="campo ad-pesquisa"><label for="sv-pesquisa">Procurar</label>
+          <div class="campo pn-pesquisa"><label for="sv-pesquisa">Procurar</label>
             <input id="sv-pesquisa" type="search" placeholder="Nome do cliente ou tipo"></div>
           <div id="sv-lista" class="ad-lista" aria-live="polite"></div>
         </div>
 
         <!-- DESPESAS -->
-        <div id="ad-sec-despesas" data-sec="despesas" hidden>
+        <div id="pn-sec-despesas" data-sec="despesas" hidden>
           <form class="ad-novo" id="dp-form" novalidate>
             <h2>Nova despesa</h2>
             <div class="ad-novo__campos">
@@ -198,18 +198,18 @@
             <p class="campo__erro" id="dp-erro" role="alert"></p>
             <button class="btn btn--primario" type="submit">Guardar despesa</button>
           </form>
-          <p class="ad-resumo" id="dp-resumo"></p>
+          <p class="pn-resumo" id="dp-resumo"></p>
           <div id="dp-lista" class="ad-lista" aria-live="polite"></div>
         </div>
 
         <!-- RELATÓRIOS -->
-        <div id="ad-sec-relatorios" data-sec="relatorios" hidden>
-          <div class="campo ad-ano"><label for="rl-ano">Ano</label><select id="rl-ano"></select></div>
+        <div id="pn-sec-relatorios" data-sec="relatorios" hidden>
+          <div class="campo pn-ano"><label for="rl-ano">Ano</label><select id="rl-ano"></select></div>
           <div id="rl-conteudo"></div>
         </div>
 
         <!-- EQUIPA -->
-        <div id="ad-sec-equipa" data-sec="equipa" hidden>
+        <div id="pn-sec-equipa" data-sec="equipa" hidden>
           <p class="cl-texto">Quem pode entrar no painel e o que pode fazer. Para dar acesso a uma pessoa nova: crie a conta dela no Supabase (Authentication → Users → Add user, com “Auto Confirm User”) e depois escolha aqui o nível dela.</p>
           <div id="eq-lista" class="ad-lista" aria-live="polite"></div>
         </div>

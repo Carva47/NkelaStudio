@@ -85,9 +85,9 @@
 
   function montarSeparadores() {
     const permitidos = SEPARADORES[nivel] || ['galerias'];
-    const tabs = el('ad-tabs');
+    const tabs = el('pn-separadores');
     tabs.hidden = permitidos.length < 2;   // assistente: só Galerias, não precisa de menu
-    tabs.querySelectorAll('.ad-tab').forEach(function (b) {
+    tabs.querySelectorAll('.pn-separador').forEach(function (b) {
       b.hidden = permitidos.indexOf(b.dataset.tab) < 0;
     });
     document.querySelectorAll('[data-so-admin]').forEach(function (n) { n.hidden = nivel !== 'admin'; });
@@ -96,7 +96,7 @@
 
   function irPara(nome) {
     separadorAtual = nome;
-    document.querySelectorAll('#ad-tabs .ad-tab').forEach(function (b) {
+    document.querySelectorAll('#pn-separadores .pn-separador').forEach(function (b) {
       b.setAttribute('aria-selected', b.dataset.tab === nome ? 'true' : 'false');
     });
     document.querySelectorAll('[data-sec]').forEach(function (s) { s.hidden = s.dataset.sec !== nome; });
@@ -106,8 +106,8 @@
     if (nome === 'equipa') carregarEquipa();
   }
 
-  el('ad-tabs').addEventListener('click', function (e) {
-    const b = e.target.closest('.ad-tab');
+  el('pn-separadores').addEventListener('click', function (e) {
+    const b = e.target.closest('.pn-separador');
     if (b && !b.hidden) irPara(b.dataset.tab);
   });
 
@@ -117,10 +117,6 @@
     el('sv-data').value = hoje();
     el('dp-data').value = hoje();
     montarSeparadores();
-    // DIAGNÓSTICO TEMPORÁRIO
-    const q = el('ad-quem');
-    q.textContent += ' · nivel=' + nivel + ' · separadores=' + document.querySelectorAll('#ad-tabs .ad-tab:not([hidden])').length +
-      ' · barra ' + (el('ad-tabs').hidden ? 'escondida' : 'visivel');
   }
 
   document.addEventListener('admin:perfil', function (e) { iniciar(e.detail); });
@@ -195,11 +191,11 @@
 
   /* Pagamentos de um serviço: lista + mini-formulário "adicionar" */
   function blocoPagamentos(s) {
-    const caixa = U.criar('div', { class: 'ad-pagamentos' });
+    const caixa = U.criar('div', { class: 'pn-pagamentos' });
     if (s.pagamentos.length) {
-      const ul = U.criar('ul', { class: 'ad-pag-lista' });
+      const ul = U.criar('ul', { class: 'pn-pag-lista' });
       s.pagamentos.forEach(function (p) {
-        const apagar = botao('×', 'ad-pag-x', function () {
+        const apagar = botao('×', 'pn-pag-x', function () {
           if (window.confirm('Apagar este pagamento de ' + dinheiro(p.valor) + '?')) {
             nuvem.apagarPagamento(p.id).then(carregarServicos).catch(function (e) { U.mostrarAviso(mensagemErro(e)); });
           }
@@ -227,7 +223,7 @@
         .then(carregarServicos)
         .catch(function (e) { U.mostrarAviso(mensagemErro(e)); ok.disabled = false; });
     });
-    caixa.appendChild(U.criar('div', { class: 'ad-pag-novo' }, [valor, data, metodo, ok]));
+    caixa.appendChild(U.criar('div', { class: 'pn-pag-novo' }, [valor, data, metodo, ok]));
     return caixa;
   }
 
@@ -305,7 +301,7 @@
           U.criar('h3', { texto: d.descricao }),
           U.criar('p', { class: 'ad-cartao__sub', texto: d.categoria + ' · ' + dataCurta(d.data) })
         ]),
-        U.criar('strong', { class: 'ad-valor', texto: dinheiro(d.valor) }),
+        U.criar('strong', { class: 'pn-valor', texto: dinheiro(d.valor) }),
         botao('Apagar', 'btn btn--contorno ad-perigo', function () {
           if (window.confirm('Apagar a despesa "' + d.descricao + '"?')) {
             nuvem.apagarDespesa(d.id).then(carregarDespesas).catch(function (e) { U.mostrarAviso(mensagemErro(e)); });
