@@ -156,38 +156,92 @@
 
         <!-- SERVIÇOS -->
         <div id="pn-sec-servicos" data-sec="servicos" hidden>
-          <form class="ad-novo" id="sv-form" novalidate>
-            <h2 id="sv-form-titulo">Novo serviço feito</h2>
-            <div class="ad-novo__campos">
-              <div class="campo"><label for="sv-cliente">Cliente</label>
-                <input id="sv-cliente" type="text" required placeholder="Ana e Pedro"></div>
-              <div class="campo"><label for="sv-tipo">Tipo de serviço</label>
-                <select id="sv-tipo" required></select></div>
-              <div class="campo"><label for="sv-data">Data</label>
-                <input id="sv-data" type="date" required></div>
-              <div class="campo" data-so-admin><label for="sv-valor">Valor total (Kz)</label>
-                <input id="sv-valor" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
-              <div class="campo"><label for="sv-notas">Notas (opcional)</label>
-                <input id="sv-notas" type="text"></div>
-            </div>
-            <p class="campo__erro" id="sv-erro" role="alert"></p>
-            <div class="ad-cartao__botoes">
-              <button class="btn btn--primario" type="submit" id="sv-guardar">Guardar serviço</button>
+          <div class="pn-intro">
+            <h2>Serviços feitos</h2>
+            <p>Aqui regista cada trabalho do estúdio. Escolha o pacote e o preço aparece sozinho; se houver desconto, indique-o e o total é calculado. Depois, vá juntando os pagamentos do cliente (sinal e prestações) e o painel mostra quanto falta receber.</p>
+          </div>
+
+          <form class="sv-form" id="sv-form" novalidate>
+            <div class="sv-form__topo">
+              <h3 id="sv-form-titulo">Registar um serviço</h3>
               <button class="btn btn--contorno" type="button" id="sv-cancelar" hidden>Cancelar edição</button>
             </div>
+
+            <fieldset class="sv-passo">
+              <legend>Cliente e data</legend>
+              <div class="sv-grade">
+                <div class="campo"><label for="sv-cliente">Nome do cliente</label>
+                  <input id="sv-cliente" type="text" required placeholder="Ex.: Ana e Pedro" autocomplete="off"></div>
+                <div class="campo"><label for="sv-data">Data do serviço</label>
+                  <input id="sv-data" type="date" required></div>
+              </div>
+            </fieldset>
+
+            <fieldset class="sv-passo">
+              <legend>O que foi contratado</legend>
+              <div class="sv-grade">
+                <div class="campo"><label for="sv-tipo">Tipo de serviço</label>
+                  <select id="sv-tipo" required></select></div>
+                <div class="campo"><label for="sv-pacote">Pacote</label>
+                  <select id="sv-pacote" required></select></div>
+                <div class="campo" id="sv-outro-caixa" hidden><label for="sv-outro">Descreva o serviço</label>
+                  <input id="sv-outro" type="text" placeholder="Ex.: Cobertura de 4 horas"></div>
+              </div>
+              <p class="pn-ajuda" id="sv-ajuda-pacote">Os pacotes e os preços vêm da Loja do site. Se mudar o preço na Loja, aqui muda também.</p>
+            </fieldset>
+
+            <fieldset class="sv-passo" data-so-admin>
+              <legend>Preço e desconto</legend>
+              <div class="sv-grade">
+                <div class="campo"><label for="sv-preco">Preço do pacote (Kz)</label>
+                  <input id="sv-preco" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+                <div class="campo"><label for="sv-desconto">Desconto (opcional)</label>
+                  <div class="sv-desc">
+                    <input id="sv-desconto" type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+                    <div class="sv-modo" role="group" aria-label="Tipo de desconto">
+                      <button type="button" class="sv-modo__b" data-modo="kz" aria-pressed="true">Kz</button>
+                      <button type="button" class="sv-modo__b" data-modo="pc" aria-pressed="false">%</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <dl class="sv-resumo" id="sv-resumo" aria-live="polite">
+                <div><dt>Preço</dt><dd id="sv-r-preco">0 Kz</dd></div>
+                <div><dt>Desconto</dt><dd id="sv-r-desc">− 0 Kz</dd></div>
+                <div class="sv-resumo__total"><dt>Total a pagar</dt><dd id="sv-r-total">0 Kz</dd></div>
+              </dl>
+              <p class="pn-ajuda">O desconto pode ser em kwanzas (ex.: 5 000) ou em percentagem (ex.: 10 %). O total a pagar é o que o cliente deve ao estúdio.</p>
+            </fieldset>
+
+            <fieldset class="sv-passo">
+              <legend>Notas <span class="sv-opc">(opcional)</span></legend>
+              <div class="campo"><label for="sv-notas" class="sr-only">Notas</label>
+                <input id="sv-notas" type="text" placeholder="Ex.: local, equipa, pedidos especiais"></div>
+            </fieldset>
+
+            <p class="campo__erro" id="sv-erro" role="alert"></p>
+            <button class="btn btn--primario btn--grande" type="submit" id="sv-guardar">Guardar serviço</button>
           </form>
-          <div class="campo pn-pesquisa"><label for="sv-pesquisa">Procurar</label>
-            <input id="sv-pesquisa" type="search" placeholder="Nome do cliente ou tipo"></div>
+
+          <div class="pn-lista-topo">
+            <h3>Serviços registados</h3>
+            <div class="campo pn-pesquisa"><label for="sv-pesquisa" class="sr-only">Procurar</label>
+              <input id="sv-pesquisa" type="search" placeholder="Procurar por cliente, tipo ou pacote"></div>
+          </div>
           <div id="sv-lista" class="ad-lista" aria-live="polite"></div>
         </div>
 
         <!-- DESPESAS -->
         <div id="pn-sec-despesas" data-sec="despesas" hidden>
-          <form class="ad-novo" id="dp-form" novalidate>
-            <h2>Nova despesa</h2>
-            <div class="ad-novo__campos">
+          <div class="pn-intro">
+            <h2>Despesas do estúdio</h2>
+            <p>Registe tudo o que o estúdio gasta: renda, equipamento, impressões, transporte, salários, publicidade. O painel desconta estes valores do que recebeu para lhe mostrar o lucro de cada mês.</p>
+          </div>
+          <form class="sv-form" id="dp-form" novalidate>
+            <h3>Registar uma despesa</h3>
+            <div class="sv-grade">
               <div class="campo"><label for="dp-descricao">Descrição</label>
-                <input id="dp-descricao" type="text" required placeholder="Renda do estúdio"></div>
+                <input id="dp-descricao" type="text" required placeholder="Ex.: Renda do estúdio" autocomplete="off"></div>
               <div class="campo"><label for="dp-categoria">Categoria</label>
                 <select id="dp-categoria" required></select></div>
               <div class="campo"><label for="dp-valor">Valor (Kz)</label>
@@ -196,7 +250,7 @@
                 <input id="dp-data" type="date" required></div>
             </div>
             <p class="campo__erro" id="dp-erro" role="alert"></p>
-            <button class="btn btn--primario" type="submit">Guardar despesa</button>
+            <button class="btn btn--primario btn--grande" type="submit">Guardar despesa</button>
           </form>
           <p class="pn-resumo" id="dp-resumo"></p>
           <div id="dp-lista" class="ad-lista" aria-live="polite"></div>
@@ -204,12 +258,17 @@
 
         <!-- RELATÓRIOS -->
         <div id="pn-sec-relatorios" data-sec="relatorios" hidden>
+          <div class="pn-intro">
+            <h2>Relatórios</h2>
+            <p id="rl-intro">Escolha o ano para ver como o estúdio está a correr.</p>
+          </div>
           <div class="campo pn-ano"><label for="rl-ano">Ano</label><select id="rl-ano"></select></div>
           <div id="rl-conteudo"></div>
         </div>
 
         <!-- EQUIPA -->
         <div id="pn-sec-equipa" data-sec="equipa" hidden>
+          <div class="pn-intro"><h2>Equipa</h2></div>
           <p class="cl-texto">Quem pode entrar no painel e o que pode fazer. Para dar acesso a uma pessoa nova: crie a conta dela no Supabase (Authentication → Users → Add user, com “Auto Confirm User”) e depois escolha aqui o nível dela.</p>
           <div id="eq-lista" class="ad-lista" aria-live="polite"></div>
         </div>
@@ -290,6 +349,7 @@
   </footer>
 
   <script src="js/config.js"></script>
+  <script src="js/dados.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/nuvem.js"></script>
   <script src="js/admin.js"></script>

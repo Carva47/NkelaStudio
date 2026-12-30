@@ -157,3 +157,16 @@ grant execute on function meu_perfil(), listar_equipa(), definir_perfil(uuid, te
 --   insert into perfis (user_id, nome, nivel)
 --   select id, 'Administrador', 'admin' from auth.users on conflict do nothing;
 -- ==========================================================================
+
+-- ==========================================================================
+-- ATUALIZAÇÃO 2: pacote, preço de tabela e desconto  (já executada no projecto)
+-- ==========================================================================
+alter table servicos add column if not exists pacote text;
+alter table servico_valores add column if not exists preco numeric not null default 0;
+alter table servico_valores add column if not exists desconto numeric not null default 0;
+update servico_valores set preco = valor where preco = 0 and valor > 0;
+alter table servico_valores drop constraint if exists servico_valores_desconto_ok;
+alter table servico_valores add constraint servico_valores_desconto_ok check (desconto >= 0 and desconto <= preco);
+-- "valor" continua a ser o TOTAL A PAGAR (preço − desconto)
+alter table servico_valores drop constraint if exists servico_valores_total_ok;
+alter table servico_valores add constraint servico_valores_total_ok check (valor = preco - desconto);

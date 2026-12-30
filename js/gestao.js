@@ -21,7 +21,6 @@
   const U = Estudio.utils;
   const nuvem = Estudio.nuvem;
   const cfg = (window.ESTUDIO_CONFIG && window.ESTUDIO_CONFIG.painel) || {};
-  const TIPOS = cfg.tiposServico || ['Outro'];
   const CATEGORIAS = cfg.categoriasDespesa || ['Outros'];
   const MOEDA = cfg.moeda || 'Kz';
   const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -117,19 +116,108 @@
     el('sv-data').value = hoje();
     el('dp-data').value = hoje();
     montarSeparadores();
+    definirModo('kz');
+    preencherPacotes(el('sv-tipo').value);
   }
 
   document.addEventListener('admin:perfil', function (e) { iniciar(e.detail); });
   // Se o admin.js já tinha avisado antes deste ficheiro carregar (sessão já iniciada), usa o perfil guardado
   if (Estudio.perfilActual) iniciar(Estudio.perfilActual);
 
-  opcoes(el('sv-tipo'), TIPOS);
   opcoes(el('dp-categoria'), CATEGORIAS);
 
 
   /* ======================================================================
      SERVIÇOS FEITOS (+ pagamentos, só administrador)
+     --------------------------------------------------------------------
+     Os pacotes e os preços vêm AUTOMATICAMENTE da Loja (js/dados.js).
+     Escolhe-se o tipo → o pacote → o preço aparece → indica-se o desconto.
      ====================================================================== */
+
+  const PRODUTOS = (Estudio.dados && Estudio.dados.produtos) || [];
+  const OUTRO = '__outro';
+
+  // Tipos de serviço = categorias da Loja (na mesma ordem) + os extras do config.js
+  const TIPOS_SERVICO = (function () {
+    const lista = [];
+    PRODUTOS.forEach(function (p) { if (lista.indexOf(p.categoria) < 0) lista.push(p.categoria); });
+    (cfg.tiposExtra || ['Corporativo', 'Vídeo', 'Outro']).forEach(function (t) { if (lista.indexOf(t) < 0) lista.push(t); });
+    return lista;
+  })();
+
+  let modoDesconto = 'kz';   // 'kz' (kwanzas) ou 'pc' (percentagem)
+
+  opcoes(el('sv-tipo'), TIPOS_SERVICO);
+
+  function pacotesDoTipo(tipo) {
+    return PRODUTOS.filter(function (p) { return p.categoria === tipo; });
+  }
+
+  /* Enche a lista de pacotes conforme o tipo escolhido */
+  function preencherPacotes(tipo, pacoteSelecionado) {
+    const select = el('sv-pacote');
+    const pacotes = pacotesDoTipo(tipo);
+    select.replaceChildren();
+    if (pacotes.length) {
+      select.appendChild(U.criar('option', { value: '', texto: 'Escolha o pacote…' }));
+      pacotes.forEach(function (p) {
+        select.appendChild(U.criar('option', { value: p.id, texto: p.nome + (nivel === 'admin' ? '  ·  ' + dinheiro(p.preco) : '') }));
+      });
+    }
+    select.appendChild(U.criar('option', { value: OUTRO, texto: pacotes.length ? 'Outro / preço combinado' : 'Preço combinado com o cliente' }));
+    select.value = pacoteSelecionado !== undefined ? pacoteSelecionado : (pacotes.length ? '' : OUTRO);
+    el('sv-ajuda-pacote').textContent = pacotes.length
+      ? 'Os pacotes e os preços vêm da Loja do site. Se mudar o preço na Loja, aqui muda também.'
+      : 'Este tipo de serviço não tem pacotes na Loja. Combine o preço com o cliente e escreva-o abaixo.';
+    aoMudarPacote(false);
+  }
+
+  /* Mostra/esconde a descrição livre e preenche o preço do pacote */
+  function aoMudarPacote(preencherPreco) {
+    const v = el('sv-pacote').value;
+    el('sv-outro-caixa').hidden = v !== OUTRO;
+    if (preencherPreco !== false && nivel === 'admin') {
+      const p = PRODUTOS.filter(function (x) { return x.id === v; })[0];
+      if (p) { el('sv-preco').value = p.preco; el('sv-desconto').value = ''; }
+      else if (v === OUTRO || v === '') el('sv-preco').value = '';
+    }
+    atualizarResumo();
+  }
+
+  /* Calcula o desconto em kwanzas (aceita kz ou %) e o total a pagar */
+  function calcularValores() {
+    const preco = Math.max(0, Number(el('sv-preco').value) || 0);
+    let desc = Math.max(0, Number(el('sv-desconto').value) || 0);
+    if (modoDesconto === 'pc') desc = Math.round(preco * Math.min(desc, 100) / 100);
+    desc = Math.min(Math.round(desc), preco);
+    return { preco: preco, desconto: desc, total: preco - desc };
+  }
+
+  function atualizarResumo() {
+    const v = calcularValores();
+    el('sv-r-preco').textContent = dinheiro(v.preco);
+    el('sv-r-desc').textContent = '− ' + dinheiro(v.desconto);
+    el('sv-r-total').textContent = dinheiro(v.total);
+  }
+
+  el('sv-tipo').addEventListener('change', function () { preencherPacotes(el('sv-tipo').value); });
+  el('sv-pacote').addEventListener('change', function () { aoMudarPacote(true); });
+  el('sv-preco').addEventListener('input', atualizarResumo);
+  el('sv-desconto').addEventListener('input', atualizarResumo);
+  document.querySelectorAll('.sv-modo__b').forEach(function (b) {
+    b.addEventListener('click', function () {
+      definirModo(b.dataset.modo);
+      atualizarResumo();
+    });
+  });
+
+  function definirModo(modo) {
+    modoDesconto = modo;
+    document.querySelectorAll('.sv-modo__b').forEach(function (x) {
+      x.setAttribute('aria-pressed', x.dataset.modo === modo ? 'true' : 'false');
+    });
+    el('sv-desconto').placeholder = modo === 'pc' ? '0 %' : '0 Kz';
+  }
 
   function carregarServicos() {
     return nuvem.servicos().then(function (lista) {
@@ -147,19 +235,31 @@
     const lista = el('sv-lista');
     lista.replaceChildren();
     const vistos = servicos.filter(function (s) {
-      return !q || (s.cliente + ' ' + s.tipo).toLowerCase().indexOf(q) >= 0;
+      return !q || (s.cliente + ' ' + s.tipo + ' ' + s.pacote).toLowerCase().indexOf(q) >= 0;
     });
     if (!vistos.length) {
-      lista.appendChild(vazio(servicos.length ? 'Nenhum serviço encontrado.' : 'Ainda não há serviços registados. Registe o primeiro acima.'));
+      lista.appendChild(vazio(servicos.length ? 'Nenhum serviço encontrado.' : 'Ainda não há serviços registados. Preencha o formulário acima para registar o primeiro.'));
       return;
     }
     vistos.forEach(function (s) { lista.appendChild(cartaoServico(s)); });
   }
 
+  /* Uma linha "etiqueta ........ valor" do cartão */
+  function linhaValor(rotulo, valor, classe) {
+    return U.criar('div', { class: 'sv-linha' + (classe ? ' ' + classe : '') }, [
+      U.criar('dt', { texto: rotulo }), U.criar('dd', { texto: valor })
+    ]);
+  }
+
   function cartaoServico(s) {
     const admin = nivel === 'admin';
     const falta = admin ? Math.max(0, s.valor - s.pago) : 0;
-    const liquidado = admin && s.valor > 0 && falta === 0;
+    let estado = null;
+    if (admin) {
+      if (s.valor > 0 && falta === 0) estado = ['Pago', 'sv-estado--pago'];
+      else if (s.pago > 0) estado = ['Pago em parte', 'sv-estado--parcial'];
+      else estado = ['Por pagar', 'sv-estado--aberto'];
+    }
 
     const botoes = [botao('Editar', 'btn btn--contorno', function () { editarServico(s); })];
     if (admin) botoes.push(botao('Apagar', 'btn btn--contorno ad-perigo', function () {
@@ -172,26 +272,40 @@
       U.criar('div', { class: 'ad-cartao__topo' }, [
         U.criar('div', {}, [
           U.criar('h3', { texto: s.cliente }),
-          U.criar('p', { class: 'ad-cartao__sub', texto: s.tipo + ' · ' + dataCurta(s.data) })
+          U.criar('p', { class: 'ad-cartao__sub', texto: s.tipo + (s.pacote ? ' · ' + s.pacote : '') }),
+          U.criar('p', { class: 'ad-cartao__sub', texto: 'Serviço em ' + dataCurta(s.data) })
         ]),
-        admin ? U.criar('span', { class: 'ad-etiqueta' + (liquidado ? ' ad-etiqueta--enviada' : ' ad-etiqueta--falta'),
-                                  texto: liquidado ? 'Pago' : 'Falta ' + dinheiro(falta) }) : document.createTextNode('')
+        estado ? U.criar('span', { class: 'sv-estado ' + estado[1], texto: estado[0] }) : document.createTextNode('')
       ])
     ];
-    if (s.notas) filhos.push(U.criar('p', { class: 'ad-cartao__sub', texto: s.notas }));
+    if (s.notas) filhos.push(U.criar('p', { class: 'ad-cartao__sub', texto: 'Nota: ' + s.notas }));
 
     if (admin) {
-      filhos.push(U.criar('p', { class: 'ad-cartao__dados', texto:
-        'Total ' + dinheiro(s.valor) + ' · Recebido ' + dinheiro(s.pago) }));
+      const dl = U.criar('dl', { class: 'sv-contas' });
+      dl.appendChild(linhaValor('Preço do pacote', dinheiro(s.preco)));
+      if (s.desconto > 0) {
+        const pc = s.preco ? Math.round(s.desconto / s.preco * 1000) / 10 : 0;
+        dl.appendChild(linhaValor('Desconto (' + String(pc).replace('.', ',') + ' %)', '− ' + dinheiro(s.desconto), 'sv-linha--desc'));
+      }
+      dl.appendChild(linhaValor('Total a pagar', dinheiro(s.valor), 'sv-linha--total'));
+      dl.appendChild(linhaValor('Já recebido', dinheiro(s.pago)));
+      dl.appendChild(linhaValor(falta > 0 ? 'Falta receber' : 'Em dívida', falta > 0 ? dinheiro(falta) : '—', falta > 0 ? 'sv-linha--falta' : ''));
+      filhos.push(dl);
+
+      const pct = s.valor > 0 ? Math.min(100, Math.round(s.pago / s.valor * 100)) : 0;
+      const fio = U.criar('span', { class: 'sv-prog__fio' });
+      fio.style.width = pct + '%';
+      filhos.push(U.criar('div', { class: 'sv-prog', 'aria-label': pct + ' % pago' }, [U.criar('span', { class: 'sv-prog__pista' }, [fio]), U.criar('small', { texto: pct + ' % pago' })]));
       filhos.push(blocoPagamentos(s));
     }
     filhos.push(U.criar('div', { class: 'ad-cartao__botoes' }, botoes));
-    return U.criar('article', { class: 'ad-cartao' }, filhos);
+    return U.criar('article', { class: 'ad-cartao sv-cartao' }, filhos);
   }
 
   /* Pagamentos de um serviço: lista + mini-formulário "adicionar" */
   function blocoPagamentos(s) {
     const caixa = U.criar('div', { class: 'pn-pagamentos' });
+    caixa.appendChild(U.criar('h4', { texto: 'Pagamentos recebidos' }));
     if (s.pagamentos.length) {
       const ul = U.criar('ul', { class: 'pn-pag-lista' });
       s.pagamentos.forEach(function (p) {
@@ -208,14 +322,18 @@
         ]));
       });
       caixa.appendChild(ul);
+    } else {
+      caixa.appendChild(U.criar('p', { class: 'ad-cartao__sub', texto: 'Ainda não há pagamentos. Registe o sinal ou o pagamento total abaixo.' }));
     }
 
-    const valor = U.criar('input', { type: 'number', min: '1', step: '1', inputmode: 'numeric', placeholder: 'Valor', 'aria-label': 'Valor do pagamento' });
+    const valor = U.criar('input', { type: 'number', min: '1', step: '1', inputmode: 'numeric', placeholder: 'Valor (Kz)', 'aria-label': 'Valor do pagamento' });
+    const falta = Math.max(0, s.valor - s.pago);
+    if (falta > 0) valor.value = falta;   // sugere o que falta, para pagar o resto com um toque
     const data = U.criar('input', { type: 'date', 'aria-label': 'Data do pagamento' });
     data.value = hoje();
     const metodo = U.criar('select', { 'aria-label': 'Método de pagamento' },
       ['Transferência', 'Dinheiro', 'Multicaixa', 'Outro'].map(function (m) { return U.criar('option', { value: m, texto: m }); }));
-    const ok = botao('+ Pagamento', 'btn btn--contorno', function () {
+    const ok = botao('+ Registar pagamento', 'btn btn--contorno', function () {
       const v = Number(valor.value);
       if (!(v > 0) || !data.value) { U.mostrarAviso('Escreva o valor e a data do pagamento.'); return; }
       ok.disabled = true;
@@ -230,11 +348,21 @@
   function editarServico(s) {
     editandoId = s.id;
     el('sv-cliente').value = s.cliente;
-    el('sv-tipo').value = TIPOS.indexOf(s.tipo) >= 0 ? s.tipo : TIPOS[0];
     el('sv-data').value = s.data;
     el('sv-notas').value = s.notas || '';
-    if (nivel === 'admin') el('sv-valor').value = s.valor || '';
-    el('sv-form-titulo').textContent = 'Editar serviço';
+    const tipo = TIPOS_SERVICO.indexOf(s.tipo) >= 0 ? s.tipo : 'Outro';
+    el('sv-tipo').value = tipo;
+    // Procura o pacote pelo nome; se não existir na Loja, fica como "Outro" com a descrição escrita
+    const p = pacotesDoTipo(tipo).filter(function (x) { return x.nome === s.pacote; })[0];
+    preencherPacotes(tipo, p ? p.id : OUTRO);
+    el('sv-outro').value = p ? '' : (s.pacote || '');
+    if (nivel === 'admin') {
+      definirModo('kz');
+      el('sv-preco').value = s.preco || '';
+      el('sv-desconto').value = s.desconto || '';
+      atualizarResumo();
+    }
+    el('sv-form-titulo').textContent = 'Editar serviço de ' + s.cliente;
     el('sv-guardar').textContent = 'Guardar alterações';
     el('sv-cancelar').hidden = false;
     el('sv-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -244,9 +372,12 @@
     editandoId = null;
     el('sv-form').reset();
     el('sv-data').value = hoje();
-    el('sv-form-titulo').textContent = 'Novo serviço feito';
+    definirModo('kz');
+    preencherPacotes(el('sv-tipo').value);
+    el('sv-form-titulo').textContent = 'Registar um serviço';
     el('sv-guardar').textContent = 'Guardar serviço';
     el('sv-cancelar').hidden = true;
+    el('sv-erro').textContent = '';
   }
 
   el('sv-cancelar').addEventListener('click', limparFormServico);
@@ -255,18 +386,29 @@
     evento.preventDefault();
     const erro = el('sv-erro');
     erro.textContent = '';
+    const escolha = el('sv-pacote').value;
+    const produto = PRODUTOS.filter(function (x) { return x.id === escolha; })[0];
     const dados = {
       cliente: el('sv-cliente').value.trim(), tipo: el('sv-tipo').value,
-      data: el('sv-data').value, notas: el('sv-notas').value.trim()
+      data: el('sv-data').value, notas: el('sv-notas').value.trim(),
+      pacote: produto ? produto.nome : el('sv-outro').value.trim()
     };
-    if (nivel === 'admin') dados.valor = Number(el('sv-valor').value) || 0;
-    if (!dados.cliente) { erro.textContent = 'Escreva o nome do cliente.'; return; }
+    if (!dados.cliente) { erro.textContent = 'Escreva o nome do cliente.'; el('sv-cliente').focus(); return; }
     if (!dados.data) { erro.textContent = 'Escolha a data do serviço.'; return; }
+    if (!escolha) { erro.textContent = 'Escolha o pacote contratado (ou "Outro / preço combinado").'; el('sv-pacote').focus(); return; }
+    if (nivel === 'admin') {
+      const v = calcularValores();
+      if (!(v.preco > 0)) { erro.textContent = 'Indique o preço do serviço.'; el('sv-preco').focus(); return; }
+      if (modoDesconto === 'pc' && Number(el('sv-desconto').value) > 100) { erro.textContent = 'O desconto em percentagem não pode passar de 100 %.'; return; }
+      dados.preco = v.preco;
+      dados.desconto = v.desconto;
+    }
     const b = el('sv-guardar');
     b.disabled = true;
     const acao = editandoId ? nuvem.editarServico(editandoId, dados) : nuvem.criarServico(dados);
     acao.then(function () {
       limparFormServico();
+      U.mostrarAviso('Serviço guardado.');
       return carregarServicos();
     }).catch(function (e) { erro.textContent = mensagemErro(e); })
       .then(function () { b.disabled = false; });
@@ -371,9 +513,10 @@
   }
 
   /* Cartão com um número grande (indicador) */
-  function indicador(titulo, valor, classe) {
+  function indicador(titulo, valor, classe, explicacao) {
     return U.criar('div', { class: 'rl-ind' + (classe ? ' ' + classe : '') }, [
-      U.criar('span', { texto: titulo }), U.criar('strong', { texto: valor })
+      U.criar('span', { texto: titulo }), U.criar('strong', { texto: valor }),
+      U.criar('small', { texto: explicacao || '' })
     ]);
   }
 
@@ -428,6 +571,9 @@
   function desenharRelatorios() {
     const ano = el('rl-ano').value || String(new Date().getFullYear());
     const admin = nivel === 'admin';
+    el('rl-intro').textContent = admin
+      ? 'Veja quanto o estúdio ganhou e gastou, em que meses trabalhou mais e que serviços os clientes mais pedem. Tudo é calculado a partir dos serviços, pagamentos e despesas que registou. Escolha o ano abaixo.'
+      : 'Veja em que meses o estúdio trabalhou mais e que serviços os clientes mais pedem. Escolha o ano abaixo.';
     const raiz = el('rl-conteudo');
     raiz.replaceChildren();
 
@@ -445,11 +591,17 @@
       const recebido = soma(recMes), gasto = soma(despMes), lucro = recebido - gasto;
       const porReceber = servicos.reduce(function (t, s) { return t + Math.max(0, s.valor - s.pago); }, 0);
 
+      const vendido = doAno.reduce(function (t, x) { return t + x.valor; }, 0);
+      const descontos = doAno.reduce(function (t, x) { return t + (x.desconto || 0); }, 0);
+
       raiz.appendChild(U.criar('div', { class: 'rl-indicadores' }, [
-        indicador('Recebido em ' + ano, dinheiro(recebido), 'rl-ind--bom'),
-        indicador('Despesas em ' + ano, dinheiro(gasto), 'rl-ind--mau'),
-        indicador(lucro >= 0 ? 'Lucro em ' + ano : 'Prejuízo em ' + ano, dinheiro(Math.abs(lucro)), lucro >= 0 ? 'rl-ind--bom' : 'rl-ind--mau'),
-        indicador('Ainda por receber', dinheiro(porReceber), 'rl-ind--aviso')
+        indicador('Recebido em ' + ano, dinheiro(recebido), 'rl-ind--bom', 'Soma de todos os pagamentos recebidos neste ano.'),
+        indicador('Despesas em ' + ano, dinheiro(gasto), 'rl-ind--mau', 'Tudo o que o estúdio gastou neste ano.'),
+        indicador(lucro >= 0 ? 'Lucro em ' + ano : 'Prejuízo em ' + ano, dinheiro(Math.abs(lucro)), lucro >= 0 ? 'rl-ind--bom' : 'rl-ind--mau',
+          lucro >= 0 ? 'Recebido menos despesas: o que sobrou.' : 'Gastou mais do que recebeu neste ano.'),
+        indicador('Ainda por receber', dinheiro(porReceber), 'rl-ind--aviso', 'O que os clientes ainda devem (todos os anos).'),
+        indicador('Vendido em ' + ano, dinheiro(vendido), '', 'Total dos serviços feitos no ano, já com descontos.'),
+        indicador('Descontos dados', dinheiro(descontos), '', 'Quanto deixou de cobrar em descontos neste ano.')
       ]));
 
       /* Tabela mês a mês: recebido, despesas, lucro */

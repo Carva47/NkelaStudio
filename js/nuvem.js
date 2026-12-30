@@ -133,25 +133,26 @@
     function semearGestao() {
       const ano = new Date().getFullYear();
       function d(mes, dia) { return ano + '-' + String(mes).padStart(2, '0') + '-' + String(dia).padStart(2, '0'); }
-      function sv(cliente, tipo, mes, dia, valor, pagamentos) {
-        return { id: uuid(), cliente: cliente, tipo: tipo, data: d(mes, dia), notas: '', valor: valor,
+      function sv(cliente, tipo, pacote, mes, dia, valor, pagamentos, desconto) {
+        return { id: uuid(), cliente: cliente, tipo: tipo, pacote: pacote, data: d(mes, dia), notas: '',
+          preco: valor + (desconto || 0), desconto: desconto || 0, valor: valor,
           pagamentos: pagamentos.map(function (p) { return { id: uuid(), valor: p[0], data: d(p[1], p[2]), metodo: p[3] || 'Transferência' }; }) };
       }
       const dados = {
         servicos: [
-          sv('Ana e Pedro', 'Casamento', 3, 12, 450000, [[200000, 2, 20], [250000, 3, 12]]),
-          sv('Família Costa', 'Sessão simples', 3, 25, 60000, [[60000, 3, 25, 'Dinheiro']]),
-          sv('Maria João', 'Gestante', 4, 8, 90000, [[90000, 4, 8]]),
-          sv('Aurora (1 aninho)', 'Aniversário Kids', 5, 17, 150000, [[75000, 5, 1], [75000, 5, 17]]),
-          sv('Empresa Carex', 'Corporativo', 6, 3, 220000, [[110000, 6, 3]]),
-          sv('Carla e Tiago', 'Noivado', 6, 21, 140000, [[140000, 6, 21]]),
-          sv('Bebé Miguel', 'New Born', 7, 9, 120000, [[60000, 7, 9]]),
-          sv('Joana Pires', 'Quadro', 8, 14, 45000, [[45000, 8, 14, 'Multicaixa']]),
-          sv('Família Neto', 'Baptismo', 9, 6, 110000, [[110000, 9, 6]]),
-          sv('Sónia e Edgar', 'Casamento', 9, 27, 520000, [[260000, 9, 1]]),
-          sv('Lúcia Dias', 'Aniversário Adulto', 10, 11, 130000, [[130000, 10, 11]]),
-          sv('Rute Manuel', 'Chá de panelas', 11, 15, 100000, [[50000, 11, 15]]),
-          sv('Casamento Sebastião', 'Casamento', 12, 5, 480000, [[240000, 11, 20]])
+          sv('Ana e Pedro', 'Casamentos', 'Pacote Prata', 3, 12, 393450, [[200000, 2, 20], [193450, 3, 12]]),
+          sv('Família Costa', 'Sessão Simples', 'Sessão Simples (a partir de 5 fotos)', 3, 25, 8150, [[8150, 3, 25, 'Dinheiro']]),
+          sv('Maria João', 'Gestantes & New Born', 'Pacote Bênção · Mãe e Pai (a partir de 5 fotos)', 4, 8, 13125, [[13125, 4, 8]]),
+          sv('Aurora (1 aninho)', 'Aniversário Kids', 'Pacote Happy · Crianças (a partir de 50 fotos)', 5, 17, 63450, [[30000, 5, 1], [33450, 5, 17]], 7050),
+          sv('Empresa Carex', 'Corporativo', '', 6, 3, 220000, [[110000, 6, 3]]),
+          sv('Carla e Tiago', 'Apresentação & Noivados', 'Pack 2 · Álbum 3D 80 fotos', 6, 21, 135600, [[135600, 6, 21]]),
+          sv('Bebé Miguel', 'Gestantes & New Born', 'Pacote Conexão · Mãe e Bebê (a partir de 5 fotos)', 7, 9, 9650, [[9650, 7, 9]]),
+          sv('Joana Pires', 'Quadros', 'Quadro A3', 8, 14, 11600, [[11600, 8, 14, 'Multicaixa']]),
+          sv('Família Neto', 'Sessão Simples', 'Sessão Simples (a partir de 5 fotos)', 9, 6, 16300, [[16300, 9, 6]]),
+          sv('Sónia e Edgar', 'Casamentos', 'Pacote Ouro', 9, 27, 436455, [[200000, 9, 1]], 48495),
+          sv('Lúcia Dias', 'Aniversário Adulto', 'Pacote Happy · Adultos (50 fotos mín.)', 10, 11, 74750, [[74750, 10, 11]]),
+          sv('Rute Manuel', 'Apresentação & Noivados', 'Pack 1 · Álbum 3D 50 fotos', 11, 15, 84750, [[40000, 11, 15]]),
+          sv('Casamento Sebastião', 'Casamentos', 'Pacote Bronze', 12, 5, 329400, [[150000, 11, 20]])
         ],
         despesas: [
           { id: uuid(), descricao: 'Renda do estúdio', categoria: 'Renda', valor: 150000, data: d(1, 5) },
@@ -307,7 +308,8 @@
         return Promise.resolve(dados.servicos.map(function (sv) {
           const pagos = sv.pagamentos.reduce(function (t, p) { return t + p.valor; }, 0);
           return {
-            id: sv.id, cliente: sv.cliente, tipo: sv.tipo, data: sv.data, notas: sv.notas,
+            id: sv.id, cliente: sv.cliente, tipo: sv.tipo, pacote: sv.pacote || '', data: sv.data, notas: sv.notas,
+            preco: admin ? sv.preco : null, desconto: admin ? sv.desconto : null,
             valor: admin ? sv.valor : null, pago: admin ? pagos : null,
             pagamentos: admin ? sv.pagamentos.slice() : []
           };
@@ -316,16 +318,19 @@
       criarServico: function (d) {
         const dados = lerGestao();
         const admin = (sessionStorage.getItem('nk_demo_nivel') || 'admin') === 'admin';
-        dados.servicos.push({ id: uuid(), cliente: d.cliente, tipo: d.tipo, data: d.data, notas: d.notas || '',
-          valor: admin ? Number(d.valor) || 0 : 0, pagamentos: [] });
+        const preco = admin ? Number(d.preco) || 0 : 0, desc = admin ? Math.min(Number(d.desconto) || 0, preco) : 0;
+        dados.servicos.push({ id: uuid(), cliente: d.cliente, tipo: d.tipo, pacote: d.pacote || '', data: d.data, notas: d.notas || '',
+          preco: preco, desconto: desc, valor: preco - desc, pagamentos: [] });
         gravarGestao(dados); return Promise.resolve();
       },
       editarServico: function (id, d) {
         const dados = lerGestao();
         const sv = dados.servicos.find(function (x) { return x.id === id; });
         if (sv) {
-          sv.cliente = d.cliente; sv.tipo = d.tipo; sv.data = d.data; sv.notas = d.notas || '';
-          if ((sessionStorage.getItem('nk_demo_nivel') || 'admin') === 'admin' && d.valor !== undefined) sv.valor = Number(d.valor) || 0;
+          sv.cliente = d.cliente; sv.tipo = d.tipo; sv.pacote = d.pacote || ''; sv.data = d.data; sv.notas = d.notas || '';
+          if ((sessionStorage.getItem('nk_demo_nivel') || 'admin') === 'admin' && d.preco !== undefined) {
+            sv.preco = Number(d.preco) || 0; sv.desconto = Math.min(Number(d.desconto) || 0, sv.preco); sv.valor = sv.preco - sv.desconto;
+          }
           gravarGestao(dados);
         }
         return Promise.resolve();
@@ -383,6 +388,12 @@
 
   function criarSupabase() {
     let promessaCliente = null;
+    /* Linha de valores de um serviço: total a pagar = preço − desconto (o desconto nunca passa do preço) */
+    function linhaValores(servicoId, d) {
+      const preco = Math.max(0, Number(d.preco) || 0);
+      const desconto = Math.min(preco, Math.max(0, Number(d.desconto) || 0));
+      return { servico_id: servicoId, preco: preco, desconto: desconto, valor: preco - desconto };
+    }
     let nivelAtual = null;   // nível do utilizador com sessão (admin | gestor | assistente)
     const base = cfg.url.replace(/\/+$/, '');
     const urlPublica = base + '/storage/v1/object/public/' + PASTA + '/';
@@ -561,23 +572,25 @@
 
       servicos: function () {
         const admin = nivelAtual === 'admin';
-        const colunas = admin ? '*, servico_valores(valor), pagamentos(id, valor, data, metodo)' : '*';
+        const colunas = admin ? '*, servico_valores(valor, preco, desconto), pagamentos(id, valor, data, metodo)' : '*';
         return cliente().then(function (sb) {
           return comTraducao(sb.from('servicos').select(colunas)
             .order('data', { ascending: false }).order('criado_em', { ascending: false }));
         }).then(function (r) {
           return r.data.map(function (s) {
-            let valor = null, pagamentos = [], pago = null;
+            let valor = null, preco = null, desconto = null, pagamentos = [], pago = null;
             if (admin) {
               const v = Array.isArray(s.servico_valores) ? s.servico_valores[0] : s.servico_valores;
               valor = v ? Number(v.valor) : 0;
+              preco = v ? Number(v.preco) : 0;
+              desconto = v ? Number(v.desconto) : 0;
               pagamentos = (s.pagamentos || []).map(function (p) {
                 return { id: p.id, valor: Number(p.valor), data: p.data, metodo: p.metodo };
               }).sort(function (a, b) { return a.data < b.data ? -1 : 1; });
               pago = pagamentos.reduce(function (t, p) { return t + p.valor; }, 0);
             }
-            return { id: s.id, cliente: s.cliente, tipo: s.tipo, data: s.data, notas: s.notas,
-                     valor: valor, pago: pago, pagamentos: pagamentos };
+            return { id: s.id, cliente: s.cliente, tipo: s.tipo, pacote: s.pacote || '', data: s.data, notas: s.notas,
+                     preco: preco, desconto: desconto, valor: valor, pago: pago, pagamentos: pagamentos };
           });
         });
       },
@@ -586,11 +599,11 @@
         let sbGlobal;
         return cliente().then(function (sb) {
           sbGlobal = sb;
-          return sb.from('servicos').insert({ cliente: d.cliente, tipo: d.tipo, data: d.data, notas: d.notas || null }).select('id').single();
+          return sb.from('servicos').insert({ cliente: d.cliente, tipo: d.tipo, pacote: d.pacote || null, data: d.data, notas: d.notas || null }).select('id').single();
         }).then(function (r) {
           if (r.error) throw traduzir(r.error);
           if (!admin) return null;
-          return sbGlobal.from('servico_valores').insert({ servico_id: r.data.id, valor: Number(d.valor) || 0 });
+          return sbGlobal.from('servico_valores').insert(linhaValores(r.data.id, d));
         }).then(function (r) { if (r && r.error) throw traduzir(r.error); });
       },
       editarServico: function (id, d) {
@@ -598,11 +611,11 @@
         let sbGlobal;
         return cliente().then(function (sb) {
           sbGlobal = sb;
-          return sb.from('servicos').update({ cliente: d.cliente, tipo: d.tipo, data: d.data, notas: d.notas || null }).eq('id', id);
+          return sb.from('servicos').update({ cliente: d.cliente, tipo: d.tipo, pacote: d.pacote || null, data: d.data, notas: d.notas || null }).eq('id', id);
         }).then(function (r) {
           if (r.error) throw traduzir(r.error);
-          if (!admin || d.valor === undefined) return null;
-          return sbGlobal.from('servico_valores').upsert({ servico_id: id, valor: Number(d.valor) || 0 });
+          if (!admin || d.preco === undefined) return null;
+          return sbGlobal.from('servico_valores').upsert(linhaValores(id, d));
         }).then(function (r) { if (r && r.error) throw traduzir(r.error); });
       },
       apagarServico: function (id) {

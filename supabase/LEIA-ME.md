@@ -61,3 +61,6 @@ Execute também o ficheiro `supabase/painel.sql` (SQL Editor → colar → Run).
 **Dar acesso a um colaborador:** em Supabase → Authentication → Users → Add user (email + palavra-passe, com *Auto Confirm User*). Depois, no painel (separador **Equipa**), escolha o nome e o nível dele e clique em **Dar acesso**. Até lá, a conta não consegue entrar.
 
 Os valores e pagamentos só existem em tabelas que a base de dados recusa a quem não é administrador, por isso um gestor não os consegue ver mesmo mexendo no navegador.
+
+### Pacotes, preços e descontos
+No separador **Serviços**, os pacotes e os preços vêm sozinhos da Loja do site (`js/dados.js`). Escolhe-se o tipo e o pacote, o preço aparece, e indica-se o desconto (em Kz ou em %). Execute também a "ATUALIZAÇÃO 2" no fim de `supabase/painel.sql` (já aplicada no projecto `nkela_studios`).

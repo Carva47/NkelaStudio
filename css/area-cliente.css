@@ -248,3 +248,68 @@
 .rl-duplo { display: grid; gap: 0.2rem; }
 .rl-duplo .rl-pista { height: 0.5rem; }
 .pn-separadores[hidden] { display: none; }
+
+/* ==========================================================================
+   PAINEL — versão profissional: introduções, formulário em passos, cartões
+   ========================================================================== */
+.pn-intro { margin: 0 0 1.5rem; padding: 1.1rem 1.25rem; background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda); border-left: 3px solid var(--cor-primaria); border-radius: 0.75rem; }
+.pn-intro h2 { font-size: 1.3rem; margin: 0 0 0.35rem; }
+.pn-intro p { margin: 0; color: var(--cor-texto-suave); line-height: 1.6; }
+.pn-ajuda { margin: 0.6rem 0 0; font-size: 0.85rem; color: var(--cor-texto-mudo); line-height: 1.5; }
+.pn-lista-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1.5rem; margin: 2.25rem 0 0.5rem; }
+.pn-lista-topo h3 { font-size: 1.2rem; margin: 0; }
+.pn-lista-topo .pn-pesquisa { margin: 0; flex: 1 1 16rem; max-width: 26rem; }
+.pn-ano { max-width: 10rem; margin-bottom: 1.25rem; }
+
+/* Formulário em passos numerados (o número só conta os passos visíveis) */
+.sv-form { counter-reset: passo; padding: 1.25rem; background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda); border-radius: 0.75rem; display: grid; gap: 1.1rem; }
+.sv-form__topo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.sv-form h3 { font-size: 1.2rem; margin: 0; }
+.sv-passo { border: 0; margin: 0; padding: 0; min-width: 0; }
+.sv-passo[hidden] { display: none; }
+.sv-passo legend { display: flex; align-items: center; gap: 0.6rem; padding: 0; margin-bottom: 0.75rem; font-weight: 700; }
+.sv-passo:not([hidden]) legend::before {
+  counter-increment: passo; content: counter(passo);
+  display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  background: var(--cor-primaria); color: #1a1208; font-size: 0.85rem; font-weight: 700;
+}
+.sv-opc { font-weight: 400; color: var(--cor-texto-mudo); font-size: 0.85rem; }
+.sv-grade { display: grid; gap: 0.9rem; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .sv-grade { grid-template-columns: 1fr 1fr; } }
+.sv-desc { display: flex; gap: 0.5rem; }
+.sv-desc input { flex: 1; min-width: 0; }
+.sv-modo { display: inline-flex; border: 1px solid var(--cor-borda); border-radius: var(--raio); overflow: hidden; flex: none; }
+.sv-modo__b { padding: 0 1rem; background: var(--cor-fundo); border: 0; color: var(--cor-texto-suave); font: inherit; font-weight: 700; cursor: pointer; }
+.sv-modo__b[aria-pressed="true"] { background: var(--cor-primaria); color: #1a1208; }
+
+/* Resumo do preço: preço − desconto = total */
+.sv-resumo { display: grid; gap: 0.35rem; margin: 1rem 0 0; padding: 0.9rem 1rem; background: var(--cor-fundo); border: 1px dashed var(--cor-borda); border-radius: 0.6rem; }
+.sv-resumo div { display: flex; justify-content: space-between; gap: 1rem; }
+.sv-resumo dt { color: var(--cor-texto-suave); }
+.sv-resumo dd { margin: 0; font-variant-numeric: tabular-nums; }
+.sv-resumo__total { margin-top: 0.3rem; padding-top: 0.5rem; border-top: 1px solid var(--cor-borda); font-size: 1.15rem; font-weight: 700; }
+.sv-resumo__total dt, .sv-resumo__total dd { color: var(--cor-primaria); }
+
+/* Cartão do serviço */
+.sv-cartao { gap: 0.9rem; }
+.sv-estado { padding: 0.25rem 0.75rem; border-radius: 2rem; font-size: 0.8rem; font-weight: 700; white-space: nowrap; border: 1px solid; align-self: start; }
+.sv-estado--pago { color: var(--cor-sucesso); border-color: var(--cor-sucesso); }
+.sv-estado--parcial { color: var(--cor-primaria); border-color: var(--cor-primaria); }
+.sv-estado--aberto { color: var(--cor-erro); border-color: var(--cor-erro); }
+.sv-contas { margin: 0; display: grid; gap: 0.3rem; font-size: 0.92rem; }
+.sv-linha { display: flex; justify-content: space-between; gap: 1rem; }
+.sv-linha dt { color: var(--cor-texto-mudo); }
+.sv-linha dd { margin: 0; font-variant-numeric: tabular-nums; }
+.sv-linha--desc dd { color: var(--cor-sucesso); }
+.sv-linha--total { padding-top: 0.35rem; border-top: 1px solid var(--cor-borda); font-weight: 700; }
+.sv-linha--total dt, .sv-linha--total dd { color: var(--cor-texto); }
+.sv-linha--falta dd { color: var(--cor-primaria); font-weight: 700; }
+.sv-prog { display: flex; align-items: center; gap: 0.75rem; }
+.sv-prog__pista { flex: 1; height: 0.5rem; background: var(--cor-borda); border-radius: 0.3rem; overflow: hidden; }
+.sv-prog__fio { display: block; height: 100%; background: var(--cor-sucesso); border-radius: 0.3rem; }
+.sv-prog small { color: var(--cor-texto-mudo); min-width: 4.5rem; text-align: right; }
+.pn-pagamentos h4 { margin: 0; font-size: 0.95rem; }
+
+/* Indicadores dos relatórios: seis cartões que se ajustam ao ecrã + explicação por baixo */
+.rl-indicadores { grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)) !important; }
+.rl-ind small { color: var(--cor-texto-mudo); font-size: 0.78rem; line-height: 1.4; }
