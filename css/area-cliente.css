@@ -313,3 +313,59 @@
 /* Indicadores dos relatórios: seis cartões que se ajustam ao ecrã + explicação por baixo */
 .rl-indicadores { grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)) !important; }
 .rl-ind small { color: var(--cor-texto-mudo); font-size: 0.78rem; line-height: 1.4; }
+
+/* ---------- Relatórios profissionais ---------- */
+.rl-titulo { margin: 2rem 0 0.9rem; }
+.rl-titulo:first-child { margin-top: 0; }
+.rl-titulo h2 { font-size: 1.35rem; margin: 0; }
+.rl-titulo p { margin: 0.2rem 0 0; color: var(--cor-texto-mudo); font-size: 0.9rem; }
+.rl-indicadores { margin-bottom: 0.5rem !important; }
+.rl-indicadores--principais { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)) !important; }
+.rl-indicadores--principais .rl-ind strong { font-size: clamp(1.3rem, 4vw, 1.8rem); }
+.rl-ind__nome { font-weight: 600; }
+.rl-var { font-size: 0.8rem; font-weight: 700; }
+.rl-var--bom { color: var(--cor-sucesso); }
+.rl-var--mau { color: var(--cor-erro); }
+.rl-var--neutra { color: var(--cor-texto-mudo); font-weight: 400; }
+.rl-var:empty { display: none; }
+
+.rl-dicas { margin: 1.5rem 0 0; padding: 1.1rem 1.25rem; background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda); border-left: 3px solid var(--cor-primaria); border-radius: 0.75rem; }
+.rl-dicas h3 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+.rl-dicas ul { margin: 0; padding-left: 1.2rem; list-style: disc; display: grid; gap: 0.45rem; color: var(--cor-texto-suave); line-height: 1.55; }
+
+.rl-grade { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 960px) { .rl-grade { grid-template-columns: 1fr 1fr; } .rl-cartao--larga { grid-column: 1 / -1; } }
+.rl-cartao { min-width: 0; padding: 1.1rem 1.2rem 1.25rem; background: var(--cor-fundo-alt); border: 1px solid var(--cor-borda); border-radius: 0.75rem; }
+.rl-cartao h3 { margin: 0; font-size: 1.05rem; }
+.rl-cartao__expl { margin: 0.25rem 0 0.9rem; color: var(--cor-texto-mudo); font-size: 0.85rem; line-height: 1.5; }
+
+.rl-svg-caixa { overflow-x: auto; }
+.rl-svg { display: block; width: 100%; min-width: 440px; height: auto; }
+.rl-grelha { stroke: var(--cor-borda); stroke-width: 1; stroke-dasharray: 3 4; }
+.rl-zero { stroke: var(--cor-texto-mudo); stroke-width: 1; }
+.rl-eixo { fill: var(--cor-texto-mudo); font-size: 11px; font-family: inherit; }
+.rl-c-rec { fill: var(--cor-primaria); }
+.rl-c-desp, .rl-c-mau { fill: var(--cor-erro); }
+.rl-c-bom { fill: var(--cor-sucesso); }
+.rl-c-destaque { fill: #fff3c4; }
+.rl-svg rect:hover { opacity: 0.8; }
+
+.rl-legenda { display: flex; gap: 1rem; margin: 0 0 0.5rem; font-size: 0.82rem; color: var(--cor-texto-mudo); }
+.rl-legenda i, .rl-emp__nums i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--cor-primaria); margin-right: 0.4rem; }
+.rl-legenda i.mau { background: var(--cor-erro); }
+.rl-emp__nums i.bom { background: var(--cor-sucesso); }
+.rl-emp__nums i.neutro { background: var(--cor-borda); }
+.rl-cartao .rl-barras { margin: 0; }
+.rl-cartao .rl-linha { grid-template-columns: minmax(6rem, 38%) 1fr auto; }
+.rl-cartao .rl-num { text-align: right; white-space: nowrap; }
+.rl-emp { height: 1.1rem; background: var(--cor-borda); border-radius: 0.6rem; overflow: hidden; }
+.rl-emp--pago { display: block; height: 100%; background: var(--cor-sucesso); border-radius: 0.6rem; }
+.rl-emp__nums { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 0.7rem; font-size: 0.9rem; }
+
+.rl-tabela__total td { font-weight: 700; border-top: 2px solid var(--cor-borda); }
+.rl-devedores { display: grid; }
+.rl-divida__valor { color: var(--cor-primaria); }
+
+/* Serviço pago por inteiro */
+.pn-pago-tudo { margin: 0; padding: 0.7rem 0.9rem; border-radius: 0.5rem; background: rgba(80, 200, 120, 0.1); color: var(--cor-sucesso); font-weight: 600; font-size: 0.9rem; }
+.sv-linha--ok dd { color: var(--cor-sucesso); font-weight: 700; }

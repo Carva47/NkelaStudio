@@ -258,7 +258,7 @@
     if (admin) {
       if (s.valor > 0 && falta === 0) estado = ['Pago', 'sv-estado--pago'];
       else if (s.pago > 0) estado = ['Pago em parte', 'sv-estado--parcial'];
-      else estado = ['Por pagar', 'sv-estado--aberto'];
+      else estado = ['Sem pagamento', 'sv-estado--aberto'];
     }
 
     const botoes = [botao('Editar', 'btn btn--contorno', function () { editarServico(s); })];
@@ -287,9 +287,10 @@
         const pc = s.preco ? Math.round(s.desconto / s.preco * 1000) / 10 : 0;
         dl.appendChild(linhaValor('Desconto (' + String(pc).replace('.', ',') + ' %)', '− ' + dinheiro(s.desconto), 'sv-linha--desc'));
       }
-      dl.appendChild(linhaValor('Total a pagar', dinheiro(s.valor), 'sv-linha--total'));
+      dl.appendChild(linhaValor('Total do serviço', dinheiro(s.valor), 'sv-linha--total'));
       dl.appendChild(linhaValor('Já recebido', dinheiro(s.pago)));
-      dl.appendChild(linhaValor(falta > 0 ? 'Falta receber' : 'Em dívida', falta > 0 ? dinheiro(falta) : '—', falta > 0 ? 'sv-linha--falta' : ''));
+      if (falta > 0) dl.appendChild(linhaValor('Falta receber', dinheiro(falta), 'sv-linha--falta'));
+      else if (s.valor > 0) dl.appendChild(linhaValor('Situação', '✓ Totalmente pago', 'sv-linha--ok'));
       filhos.push(dl);
 
       const pct = s.valor > 0 ? Math.min(100, Math.round(s.pago / s.valor * 100)) : 0;
@@ -323,11 +324,16 @@
       });
       caixa.appendChild(ul);
     } else {
-      caixa.appendChild(U.criar('p', { class: 'ad-cartao__sub', texto: 'Ainda não há pagamentos. Registe o sinal ou o pagamento total abaixo.' }));
+      caixa.appendChild(U.criar('p', { class: 'ad-cartao__sub', texto: 'Ainda não há pagamentos. Registe abaixo o sinal ou o pagamento total que o cliente fez.' }));
     }
 
-    const valor = U.criar('input', { type: 'number', min: '1', step: '1', inputmode: 'numeric', placeholder: 'Valor (Kz)', 'aria-label': 'Valor do pagamento' });
     const falta = Math.max(0, s.valor - s.pago);
+    // Serviço já pago por inteiro: não há mais nada a receber, por isso não se mostra o formulário
+    if (s.valor > 0 && falta === 0) {
+      caixa.appendChild(U.criar('p', { class: 'pn-pago-tudo', texto: '✓ Pago por inteiro. Não há mais nada a receber deste cliente.' }));
+      return caixa;
+    }
+    const valor = U.criar('input', { type: 'number', min: '1', step: '1', inputmode: 'numeric', placeholder: 'Valor (Kz)', 'aria-label': 'Valor do pagamento' });
     if (falta > 0) valor.value = falta;   // sugere o que falta, para pagar o resto com um toque
     const data = U.criar('input', { type: 'date', 'aria-label': 'Data do pagamento' });
     data.value = hoje();
@@ -512,152 +518,366 @@
     return meses;
   }
 
-  /* Cartão com um número grande (indicador) */
-  function indicador(titulo, valor, classe, explicacao) {
-    return U.criar('div', { class: 'rl-ind' + (classe ? ' ' + classe : '') }, [
-      U.criar('span', { texto: titulo }), U.criar('strong', { texto: valor }),
-      U.criar('small', { texto: explicacao || '' })
-    ]);
+  const soma = function (a) { return a.reduce(function (t, n) { return t + n; }, 0); };
+
+  /* ----- números curtos para os eixos dos gráficos: 1,2 M · 350 mil ----- */
+  function curto(v) {
+    const n = Math.abs(v);
+    const sinal = v < 0 ? '−' : '';
+    if (n >= 1e6) return sinal + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M';
+    if (n >= 1e3) return sinal + Math.round(n / 1e3) + ' mil';
+    return sinal + Math.round(n);
   }
 
-  /* Barras horizontais simples: cada item { nome, valor, texto } */
-  function barras(itens, vazioTexto) {
+  function percentagem(v, casas) {
+    return (Math.round(v * Math.pow(10, casas || 0)) / Math.pow(10, casas || 0)).toString().replace('.', ',') + ' %';
+  }
+
+  /* Passo "redondo" (1, 2, 2,5, 5 × 10ⁿ) para as linhas de grelha do gráfico */
+  function passoBonito(max, inteiro) {
+    const bruto = Math.max(max, 1e-9) / 4;
+    const e = Math.pow(10, Math.floor(Math.log10(bruto)));
+    const f = bruto / e;
+    let passo = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
+    if (inteiro) passo = Math.max(1, Math.ceil(passo));
+    return passo;
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs, filhos) {
+    const n = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'texto') n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]);
+    });
+    (filhos || []).forEach(function (f) { n.appendChild(f); });
+    return n;
+  }
+
+  /* ======================================================================
+     GRÁFICO DE COLUNAS (SVG): 1 ou 2 séries por mês, aceita valores negativos
+     series: [{ nome, valores[12], classe }]   formato: função que escreve o valor
+     ====================================================================== */
+  function graficoColunas(series, formato, opcoes) {
+    opcoes = opcoes || {};
+    const L = opcoes.largura || 480, A = opcoes.altura || 230;
+    const m = { e: 50, d: 6, c: 10, b: 24 };
+    const todos = [].concat.apply([], series.map(function (s) { return s.valores; }));
+    const maximo = Math.max.apply(null, todos.concat([0]));
+    const minimo = Math.min.apply(null, todos.concat([0]));
+    const passo = passoBonito(maximo - minimo, opcoes.inteiro);
+    const topo = Math.max(passo, Math.ceil(maximo / passo) * passo);
+    const fundo = minimo < 0 ? Math.floor(minimo / passo) * passo : 0;
+    const escala = (A - m.c - m.b) / (topo - fundo);
+    const yDe = function (v) { return m.c + (topo - v) * escala; };
+    const y0 = yDe(0);
+    const larguraGrupo = (L - m.e - m.d) / 12;
+    const larguraBarra = Math.min(opcoes.largura ? 34 : 20, (larguraGrupo - 8) / series.length);
+
+    const filhos = [];
+    // linhas de grelha e valores do eixo
+    const passos = Math.round((topo - fundo) / passo);
+    for (let i = 0; i <= passos; i++) {
+      const v = fundo + passo * i;
+      const y = yDe(v);
+      filhos.push(svg('line', { x1: m.e, x2: L - m.d, y1: y, y2: y, class: 'rl-grelha' }));
+      filhos.push(svg('text', { x: m.e - 6, y: y + 4, class: 'rl-eixo', 'text-anchor': 'end', texto: curto(v) }));
+    }
+    if (fundo < 0) filhos.push(svg('line', { x1: m.e, x2: L - m.d, y1: y0, y2: y0, class: 'rl-zero' }));
+
+    MESES.forEach(function (nome, i) {
+      const x0 = m.e + i * larguraGrupo + (larguraGrupo - larguraBarra * series.length) / 2;
+      series.forEach(function (s, k) {
+        const v = s.valores[i];
+        const h = Math.abs(v) * escala;
+        const y = v >= 0 ? y0 - h : y0;
+        let classe = s.classe;
+        if (s.sinal) classe = v < 0 ? 'rl-c-mau' : 'rl-c-bom';
+        if (opcoes.destaque === i && series.length === 1) classe += ' rl-c-destaque';
+        const barra = svg('rect', { x: x0 + k * larguraBarra, y: y, width: larguraBarra - 2, height: Math.max(v ? 1.5 : 0, h), rx: 3, class: classe });
+        barra.appendChild(svg('title', { texto: nome + ' — ' + s.nome + ': ' + formato(v) }));
+        filhos.push(barra);
+      });
+      filhos.push(svg('text', { x: m.e + i * larguraGrupo + larguraGrupo / 2, y: A - 7, class: 'rl-eixo', 'text-anchor': 'middle', texto: nome }));
+    });
+
+    const grafico = svg('svg', { viewBox: '0 0 ' + L + ' ' + A, class: 'rl-svg', role: 'img', 'aria-label': opcoes.rotulo || 'Gráfico por mês' }, filhos);
+    return U.criar('div', { class: 'rl-svg-caixa' }, [grafico]);
+  }
+
+  /* Barras horizontais com a percentagem do total */
+  function barrasHorizontais(itens, vazioTexto, formato) {
     const caixa = U.criar('div', { class: 'rl-barras' });
     const max = Math.max.apply(null, itens.map(function (i) { return i.valor; }).concat([0]));
+    const total = soma(itens.map(function (i) { return i.valor; }));
     if (!itens.length || max === 0) { caixa.appendChild(vazio(vazioTexto)); return caixa; }
     itens.forEach(function (i) {
       const fio = U.criar('span', { class: 'rl-fio' });
       fio.style.width = Math.max(2, (i.valor / max) * 100) + '%';
       caixa.appendChild(U.criar('div', { class: 'rl-linha' }, [
-        U.criar('span', { class: 'rl-nome', texto: i.nome }),
+        U.criar('span', { class: 'rl-nome', texto: i.nome, title: i.nome }),
         U.criar('span', { class: 'rl-pista' }, [fio]),
-        U.criar('span', { class: 'rl-num', texto: i.texto })
+        U.criar('span', { class: 'rl-num', texto: (formato ? formato(i.valor) : String(i.valor)) + ' · ' + percentagem(i.valor / total * 100) })
       ]));
     });
     return caixa;
   }
 
-  /* Duas barras por mês: recebido (dourado) e despesas (vermelho) */
-  function barrasDuplas(nomes, a, b) {
-    const max = Math.max.apply(null, a.concat(b).concat([0]));
-    const caixa = U.criar('div', { class: 'rl-barras' }, [
-      U.criar('p', { class: 'rl-legenda' }, [
-        U.criar('span', {}, [U.criar('i'), 'Recebido']), U.criar('span', {}, [U.criar('i', { class: 'mau' }), 'Despesas'])
-      ])
+  /* Cartão de relatório: título, explicação curta e conteúdo */
+  function cartaoRelatorio(titulo, explicacao, conteudo, larga) {
+    return U.criar('section', { class: 'rl-cartao' + (larga ? ' rl-cartao--larga' : '') }, [
+      U.criar('h3', { texto: titulo }),
+      U.criar('p', { class: 'rl-cartao__expl', texto: explicacao }),
+      conteudo
     ]);
-    if (max === 0) { caixa.appendChild(vazio('Sem movimentos neste ano.')); return caixa; }
-    function pista(v, extra) {
-      const fio = U.criar('span', { class: 'rl-fio' + extra });
-      fio.style.width = (v ? Math.max(2, (v / max) * 100) : 0) + '%';
-      return U.criar('span', { class: 'rl-pista' }, [fio]);
-    }
-    nomes.forEach(function (m, i) {
-      caixa.appendChild(U.criar('div', { class: 'rl-linha' }, [
-        U.criar('span', { class: 'rl-nome', texto: m }),
-        U.criar('span', { class: 'rl-duplo' }, [pista(a[i], ''), pista(b[i], ' rl-fio--mau')]),
-        U.criar('span', { class: 'rl-num', texto: dinheiro(a[i] - b[i]) })
-      ]));
-    });
-    return caixa;
   }
 
-  function secao(titulo, conteudo, nota) {
-    const filhos = [U.criar('h2', { texto: titulo })];
-    if (nota) filhos.push(U.criar('p', { class: 'ad-cartao__sub', texto: nota }));
-    filhos.push(conteudo);
-    return U.criar('section', { class: 'rl-secao' }, filhos);
+  function legenda(itens) {
+    return U.criar('p', { class: 'rl-legenda' }, itens.map(function (i) {
+      return U.criar('span', {}, [U.criar('i', { class: i[1] }), i[0]]);
+    }));
+  }
+
+  /* Indicador: nome, valor grande, variação face ao ano anterior e explicação */
+  function indicador(titulo, valor, classe, explicacao, variacao) {
+    const filhos = [U.criar('span', { class: 'rl-ind__nome', texto: titulo }), U.criar('strong', { texto: valor })];
+    if (variacao) filhos.push(variacao);
+    filhos.push(U.criar('small', { texto: explicacao || '' }));
+    return U.criar('div', { class: 'rl-ind' + (classe ? ' ' + classe : '') }, filhos);
+  }
+
+  /* Seta ▲ / ▼ com a variação em % face ao ano anterior (inverso: subir é mau, ex.: despesas) */
+  function variacao(atual, anterior, anoAnterior, inverso) {
+    if (!anterior) return U.criar('span', { class: 'rl-var' });   // sem ano anterior para comparar: não mostra nada
+    const pc = (atual - anterior) / Math.abs(anterior) * 100;
+    if (Math.abs(pc) < 0.5) return U.criar('span', { class: 'rl-var rl-var--neutra', texto: '= igual a ' + anoAnterior });
+    const subiu = pc > 0;
+    const bom = inverso ? !subiu : subiu;
+    return U.criar('span', { class: 'rl-var ' + (bom ? 'rl-var--bom' : 'rl-var--mau'),
+      texto: (subiu ? '▲ ' : '▼ ') + percentagem(Math.abs(pc)) + ' vs ' + anoAnterior });
+  }
+
+  function titulo(texto, sub) {
+    return U.criar('div', { class: 'rl-titulo' }, [U.criar('h2', { texto: texto }), sub ? U.criar('p', { texto: sub }) : document.createTextNode('')]);
+  }
+
+  /* Números de um ano: tudo o que os relatórios precisam */
+  function metricasDoAno(ano) {
+    const doAno = servicos.filter(function (s) { return s.data.slice(0, 4) === ano; });
+    const pagamentos = [];
+    servicos.forEach(function (s) { s.pagamentos.forEach(function (p) { pagamentos.push(p); }); });
+    const recMes = somaPorMes(pagamentos, ano, function (p) { return p.valor; }, function (p) { return p.data; });
+    const despMes = somaPorMes(despesas, ano, function (d) { return d.valor; }, function (d) { return d.data; });
+    const porMes = new Array(12).fill(0);
+    doAno.forEach(function (s) { porMes[Number(s.data.slice(5, 7)) - 1]++; });
+    const vendido = soma(doAno.map(function (s) { return s.valor || 0; }));
+    const precoTabela = soma(doAno.map(function (s) { return s.preco || 0; }));
+    return {
+      doAno: doAno, n: doAno.length, porMes: porMes, recMes: recMes, despMes: despMes,
+      recebido: soma(recMes), gasto: soma(despMes), lucro: soma(recMes) - soma(despMes),
+      vendido: vendido, precoTabela: precoTabela, descontos: soma(doAno.map(function (s) { return s.desconto || 0; })),
+      cobradoDoAno: soma(doAno.map(function (s) { return s.pago || 0; })),
+      ticket: doAno.length ? vendido / doAno.length : 0
+    };
+  }
+
+  /* Agrupa os serviços do ano por tipo ou por pacote */
+  function agrupar(doAno, chave) {
+    const mapa = {};
+    doAno.forEach(function (s) {
+      const k = chave(s);
+      if (!k) return;
+      const g = mapa[k] || (mapa[k] = { nome: k, n: 0, valor: 0 });
+      g.n++; g.valor += s.valor || 0;
+    });
+    return Object.keys(mapa).map(function (k) { return mapa[k]; });
   }
 
   function desenharRelatorios() {
     const ano = el('rl-ano').value || String(new Date().getFullYear());
+    const anoAnt = String(Number(ano) - 1);
     const admin = nivel === 'admin';
     el('rl-intro').textContent = admin
-      ? 'Veja quanto o estúdio ganhou e gastou, em que meses trabalhou mais e que serviços os clientes mais pedem. Tudo é calculado a partir dos serviços, pagamentos e despesas que registou. Escolha o ano abaixo.'
+      ? 'Veja quanto o estúdio ganhou e gastou, que serviços dão mais resultado e onde pode crescer. Tudo é calculado a partir dos serviços, pagamentos e despesas que registou. Escolha o ano abaixo.'
       : 'Veja em que meses o estúdio trabalhou mais e que serviços os clientes mais pedem. Escolha o ano abaixo.';
     const raiz = el('rl-conteudo');
     raiz.replaceChildren();
 
-    const doAno = servicos.filter(function (s) { return s.data.slice(0, 4) === ano; });
-    const porMes = new Array(12).fill(0);
-    doAno.forEach(function (s) { porMes[Number(s.data.slice(5, 7)) - 1]++; });
+    const a = metricasDoAno(ano), b = metricasDoAno(anoAnt);
+    const melhorMesN = a.porMes.indexOf(Math.max.apply(null, a.porMes));
+    const tipos = agrupar(a.doAno, function (s) { return s.tipo; }).sort(function (x, y) { return y.n - x.n || y.valor - x.valor; });
+    const pacotes = agrupar(a.doAno, function (s) { return s.pacote; }).sort(function (x, y) { return y.n - x.n || y.valor - x.valor; }).slice(0, 6);
 
-    /* --- Dinheiro (só administrador) --- */
+    // Clientes que voltaram (todos os anos): mais de um serviço com o mesmo nome
+    const porCliente = {};
+    servicos.forEach(function (s) { const k = s.cliente.trim().toLowerCase(); porCliente[k] = (porCliente[k] || 0) + 1; });
+    const nClientes = Object.keys(porCliente).length;
+    const nVoltaram = Object.keys(porCliente).filter(function (k) { return porCliente[k] > 1; }).length;
+
+    if (!a.n && !(admin && (a.recebido || a.gasto))) {
+      raiz.appendChild(vazio('Ainda não há serviços registados em ' + ano + '. Registe serviços no separador Serviços e os relatórios aparecem aqui.'));
+      return;
+    }
+
+    /* ---------- 1. RESUMO ---------- */
     if (admin) {
-      const todosPag = [];
-      servicos.forEach(function (s) { s.pagamentos.forEach(function (p) { todosPag.push(p); }); });
-      const recMes = somaPorMes(todosPag, ano, function (p) { return p.valor; }, function (p) { return p.data; });
-      const despMes = somaPorMes(despesas, ano, function (d) { return d.valor; }, function (d) { return d.data; });
-      const soma = function (a) { return a.reduce(function (t, n) { return t + n; }, 0); };
-      const recebido = soma(recMes), gasto = soma(despMes), lucro = recebido - gasto;
+      const margem = a.recebido > 0 ? a.lucro / a.recebido * 100 : 0;
       const porReceber = servicos.reduce(function (t, s) { return t + Math.max(0, s.valor - s.pago); }, 0);
-
-      const vendido = doAno.reduce(function (t, x) { return t + x.valor; }, 0);
-      const descontos = doAno.reduce(function (t, x) { return t + (x.desconto || 0); }, 0);
-
-      raiz.appendChild(U.criar('div', { class: 'rl-indicadores' }, [
-        indicador('Recebido em ' + ano, dinheiro(recebido), 'rl-ind--bom', 'Soma de todos os pagamentos recebidos neste ano.'),
-        indicador('Despesas em ' + ano, dinheiro(gasto), 'rl-ind--mau', 'Tudo o que o estúdio gastou neste ano.'),
-        indicador(lucro >= 0 ? 'Lucro em ' + ano : 'Prejuízo em ' + ano, dinheiro(Math.abs(lucro)), lucro >= 0 ? 'rl-ind--bom' : 'rl-ind--mau',
-          lucro >= 0 ? 'Recebido menos despesas: o que sobrou.' : 'Gastou mais do que recebeu neste ano.'),
-        indicador('Ainda por receber', dinheiro(porReceber), 'rl-ind--aviso', 'O que os clientes ainda devem (todos os anos).'),
-        indicador('Vendido em ' + ano, dinheiro(vendido), '', 'Total dos serviços feitos no ano, já com descontos.'),
-        indicador('Descontos dados', dinheiro(descontos), '', 'Quanto deixou de cobrar em descontos neste ano.')
+      raiz.appendChild(titulo('Resumo de ' + ano, 'O essencial: quanto entrou, quanto saiu e o que sobrou.'));
+      raiz.appendChild(U.criar('div', { class: 'rl-indicadores rl-indicadores--principais' }, [
+        indicador('Recebido', dinheiro(a.recebido), 'rl-ind--bom', 'Pagamentos de clientes recebidos em ' + ano + '.', variacao(a.recebido, b.recebido, anoAnt)),
+        indicador('Despesas', dinheiro(a.gasto), 'rl-ind--mau', 'Tudo o que o estúdio gastou em ' + ano + '.', variacao(a.gasto, b.gasto, anoAnt, true)),
+        indicador(a.lucro >= 0 ? 'Lucro' : 'Prejuízo', dinheiro(Math.abs(a.lucro)), a.lucro >= 0 ? 'rl-ind--bom' : 'rl-ind--mau',
+          'Recebido menos despesas.', variacao(a.lucro, b.lucro, anoAnt)),
+        indicador('Margem de lucro', percentagem(margem, 1), margem >= 0 ? 'rl-ind--bom' : 'rl-ind--mau',
+          'De cada 1 000 Kz recebidos, ficam ' + Math.round(margem * 10) + ' Kz de lucro.')
       ]));
 
-      /* Tabela mês a mês: recebido, despesas, lucro */
+      /* ---------- 2. CRESCIMENTO ---------- */
+      const taxaCobranca = a.vendido > 0 ? a.cobradoDoAno / a.vendido * 100 : 0;
+      const descPc = a.precoTabela > 0 ? a.descontos / a.precoTabela * 100 : 0;
+      raiz.appendChild(titulo('Indicadores de crescimento', 'Números que mostram onde o estúdio pode melhorar.'));
+      raiz.appendChild(U.criar('div', { class: 'rl-indicadores' }, [
+        indicador('Serviços feitos', String(a.n), '', 'Trabalhos realizados em ' + ano + '.', variacao(a.n, b.n, anoAnt)),
+        indicador('Vendido', dinheiro(a.vendido), '', 'Valor dos serviços feitos, já sem descontos.', variacao(a.vendido, b.vendido, anoAnt)),
+        indicador('Ticket médio', dinheiro(a.ticket), '', 'Quanto, em média, cada serviço rende.', variacao(a.ticket, b.ticket, anoAnt)),
+        indicador('Taxa de cobrança', percentagem(taxaCobranca), taxaCobranca >= 80 ? 'rl-ind--bom' : 'rl-ind--aviso',
+          'Parte do vendido que já foi paga pelos clientes.'),
+        indicador('Descontos dados', dinheiro(a.descontos), '', percentagem(descPc, 1) + ' do preço de tabela deixou de ser cobrado.'),
+        indicador('Clientes que voltaram', nClientes ? percentagem(nVoltaram / nClientes * 100) : '—', '',
+          nVoltaram + ' de ' + nClientes + ' clientes já fizeram mais de um serviço.'),
+        indicador('Ainda por receber', dinheiro(porReceber), porReceber > 0 ? 'rl-ind--aviso' : 'rl-ind--bom',
+          porReceber > 0 ? 'O que os clientes ainda devem (todos os anos).' : 'Nenhum cliente tem pagamentos em aberto.')
+      ]));
+
+      /* ---------- 3. O QUE OS NÚMEROS DIZEM ---------- */
+      const dicas = [];
+      const melhorRec = a.recMes.indexOf(Math.max.apply(null, a.recMes));
+      if (a.recebido > 0) dicas.push('O mês em que mais dinheiro entrou foi ' + MESES[melhorRec] + ' (' + dinheiro(a.recMes[melhorRec]) + ').');
+      if (tipos.length) {
+        const topo = agrupar(a.doAno, function (s) { return s.tipo; }).sort(function (x, y) { return y.valor - x.valor; })[0];
+        const parte = a.vendido > 0 ? topo.valor / a.vendido * 100 : 0;
+        dicas.push('“' + topo.nome + '” é o serviço que mais fatura: ' + percentagem(parte) + ' do total vendido.' +
+          (parte > 60 ? ' Depender tanto de um só serviço é arriscado; vale a pena promover os outros.' : ''));
+      }
+      if (a.n && b.n) dicas.push('Fez ' + (a.n >= b.n ? 'mais' : 'menos') + ' serviços do que em ' + anoAnt + ' (' + a.n + ' contra ' + b.n + ').');
+      if (taxaCobranca > 0 && taxaCobranca < 80) dicas.push('Só ' + percentagem(taxaCobranca) + ' do vendido foi pago. Pedir um sinal na marcação ajuda a receber mais cedo.');
+      if (descPc > 10) dicas.push('Os descontos já são ' + percentagem(descPc, 1) + ' do preço de tabela. Confirme que compensam a margem.');
+      const catDesp = agrupar(despesas.filter(function (d) { return d.data.slice(0, 4) === ano; }).map(function (d) {
+        return { cliente: '', tipo: d.categoria, pacote: '', valor: d.valor };
+      }), function (s) { return s.tipo; }).sort(function (x, y) { return y.valor - x.valor; });
+      if (catDesp.length && a.gasto > 0) dicas.push('A maior despesa é “' + catDesp[0].nome + '”: ' + percentagem(catDesp[0].valor / a.gasto * 100) + ' de tudo o que gastou.');
+      if (dicas.length) {
+        raiz.appendChild(U.criar('div', { class: 'rl-dicas' }, [
+          U.criar('h3', { texto: 'O que os números dizem' }),
+          U.criar('ul', {}, dicas.map(function (d) { return U.criar('li', { texto: d }); }))
+        ]));
+      }
+    } else {
+      /* Gestor: só contagens */
+      raiz.appendChild(titulo('Resumo de ' + ano, 'Quantos serviços foram feitos e quais os mais pedidos.'));
+      raiz.appendChild(U.criar('div', { class: 'rl-indicadores rl-indicadores--principais' }, [
+        indicador('Serviços feitos', String(a.n), '', 'Trabalhos realizados em ' + ano + '.', variacao(a.n, b.n, anoAnt)),
+        indicador('Mês mais movimentado', a.n ? MESES[melhorMesN] : '—', '', a.n ? a.porMes[melhorMesN] + ' serviços nesse mês.' : ''),
+        indicador('Serviço mais pedido', tipos.length ? tipos[0].nome : '—', '', tipos.length ? tipos[0].n + ' pedidos.' : ''),
+        indicador('Clientes que voltaram', nClientes ? percentagem(nVoltaram / nClientes * 100) : '—', '', nVoltaram + ' de ' + nClientes + ' clientes.')
+      ]));
+    }
+
+    /* ---------- 4. GRÁFICOS ---------- */
+    raiz.appendChild(titulo('Gráficos', 'Passe o rato (ou toque) numa barra para ver o valor exacto.'));
+    const grade = U.criar('div', { class: 'rl-grade' });
+
+    if (admin) {
+      grade.appendChild(cartaoRelatorio('Recebido e despesas, mês a mês',
+        'Compare o que entrou (dourado) com o que saiu (vermelho). O dinheiro conta no mês em que foi recebido ou gasto.',
+        U.criar('div', {}, [legenda([['Recebido', ''], ['Despesas', 'mau']]),
+          graficoColunas([{ nome: 'Recebido', valores: a.recMes, classe: 'rl-c-rec' }, { nome: 'Despesas', valores: a.despMes, classe: 'rl-c-desp' }], dinheiro, { rotulo: 'Recebido e despesas por mês', largura: 1000, altura: 260 })]), true));
+
+      const lucroMes = a.recMes.map(function (v, i) { return v - a.despMes[i]; });
+      grade.appendChild(cartaoRelatorio('Lucro por mês',
+        'Verde: o mês deu lucro. Vermelho: gastou mais do que recebeu.',
+        graficoColunas([{ nome: 'Lucro', valores: lucroMes, sinal: true }], dinheiro, { rotulo: 'Lucro por mês' })));
+    }
+
+    grade.appendChild(cartaoRelatorio('Serviços por mês',
+      'Os meses mais fortes do estúdio (o melhor está destacado).',
+      graficoColunas([{ nome: 'Serviços', valores: a.porMes, classe: 'rl-c-rec' }], function (v) { return v + (v === 1 ? ' serviço' : ' serviços'); },
+        { destaque: a.n ? melhorMesN : -1, rotulo: 'Serviços por mês', inteiro: true })));
+
+    grade.appendChild(cartaoRelatorio('Serviços mais pedidos',
+      'Quantos pedidos teve cada tipo de serviço e a sua parte no total.',
+      barrasHorizontais(tipos.map(function (t) { return { nome: t.nome, valor: t.n }; }), 'Sem serviços neste ano.', function (v) { return String(v); })));
+
+    if (admin) {
+      grade.appendChild(cartaoRelatorio('Onde está o dinheiro',
+        'Quanto cada tipo de serviço faturou (já com descontos) e a sua parte no total.',
+        barrasHorizontais(tipos.slice().sort(function (x, y) { return y.valor - x.valor; }).map(function (t) { return { nome: t.nome, valor: t.valor }; }),
+          'Sem serviços neste ano.', dinheiro)));
+    }
+
+    grade.appendChild(cartaoRelatorio('Pacotes mais pedidos',
+      'Os pacotes que os clientes mais escolhem (os 6 primeiros).',
+      barrasHorizontais(pacotes.map(function (t) { return { nome: t.nome, valor: t.n }; }), 'Ainda sem pacotes registados neste ano.', function (v) { return String(v); })));
+
+    if (admin) {
+      const gastosCat = {};
+      despesas.filter(function (d) { return d.data.slice(0, 4) === ano; }).forEach(function (d) { gastosCat[d.categoria] = (gastosCat[d.categoria] || 0) + d.valor; });
+      grade.appendChild(cartaoRelatorio('Para onde vai o dinheiro',
+        'As despesas do ano por categoria.',
+        barrasHorizontais(Object.keys(gastosCat).map(function (k) { return { nome: k, valor: gastosCat[k] }; }).sort(function (x, y) { return y.valor - x.valor; }),
+          'Sem despesas neste ano.', dinheiro)));
+
+      // Cobrança: recebido vs em falta dos serviços do ano
+      const falta = Math.max(0, a.vendido - a.cobradoDoAno);
+      const pagoPc = a.vendido > 0 ? a.cobradoDoAno / a.vendido * 100 : 0;
+      const fioPago = U.criar('span', { class: 'rl-emp rl-emp--pago' });
+      fioPago.style.width = pagoPc + '%';
+      grade.appendChild(cartaoRelatorio('Estado das cobranças',
+        'Dos serviços feitos em ' + ano + ': quanto já foi pago e quanto falta.',
+        U.criar('div', {}, [
+          U.criar('div', { class: 'rl-emp' }, [fioPago]),
+          U.criar('div', { class: 'rl-emp__nums' }, [
+            U.criar('span', {}, [U.criar('i', { class: 'bom' }), 'Pago: ' + dinheiro(a.cobradoDoAno)]),
+            U.criar('span', {}, [U.criar('i', { class: 'neutro' }), 'Falta: ' + dinheiro(falta)])
+          ])
+        ])));
+    }
+    raiz.appendChild(grade);
+
+    /* ---------- 5. DETALHE ---------- */
+    if (admin) {
       const tabela = U.criar('table', { class: 'rl-tabela' });
-      tabela.appendChild(U.criar('thead', {}, [U.criar('tr', {}, ['Mês', 'Recebido', 'Despesas', 'Lucro'].map(function (t) {
-        return U.criar('th', { texto: t });
-      }))]));
+      tabela.appendChild(U.criar('thead', {}, [U.criar('tr', {}, ['Mês', 'Serviços', 'Recebido', 'Despesas', 'Lucro'].map(function (t) { return U.criar('th', { texto: t }); }))]));
       const corpo = U.criar('tbody');
       MESES.forEach(function (m, i) {
-        const l = recMes[i] - despMes[i];
+        const l = a.recMes[i] - a.despMes[i];
         corpo.appendChild(U.criar('tr', {}, [
-          U.criar('td', { texto: m }),
-          U.criar('td', { texto: dinheiro(recMes[i]) }),
-          U.criar('td', { texto: dinheiro(despMes[i]) }),
+          U.criar('td', { texto: m }), U.criar('td', { texto: String(a.porMes[i]) }),
+          U.criar('td', { texto: dinheiro(a.recMes[i]) }), U.criar('td', { texto: dinheiro(a.despMes[i]) }),
           U.criar('td', { class: l < 0 ? 'rl-neg' : 'rl-pos', texto: (l < 0 ? '−' : '') + dinheiro(Math.abs(l)) })
         ]));
       });
+      corpo.appendChild(U.criar('tr', { class: 'rl-tabela__total' }, [
+        U.criar('td', { texto: 'Total ' + ano }), U.criar('td', { texto: String(a.n) }),
+        U.criar('td', { texto: dinheiro(a.recebido) }), U.criar('td', { texto: dinheiro(a.gasto) }),
+        U.criar('td', { class: a.lucro < 0 ? 'rl-neg' : 'rl-pos', texto: (a.lucro < 0 ? '−' : '') + dinheiro(Math.abs(a.lucro)) })
+      ]));
       tabela.appendChild(corpo);
-      raiz.appendChild(secao('Ganhos e perdas por mês',
-        U.criar('div', {}, [
-          barrasDuplas(MESES, recMes, despMes),
-          U.criar('div', { class: 'rl-tabela-caixa' }, [tabela])
-        ]), 'O dinheiro conta no mês em que o pagamento foi recebido. O número à direita é o lucro do mês.'));
-    }
+      raiz.appendChild(titulo('Detalhe mês a mês'));
+      raiz.appendChild(U.criar('div', { class: 'rl-tabela-caixa' }, [tabela]));
 
-    /* --- Meses com mais serviços (todos os níveis com relatórios) --- */
-    raiz.appendChild(secao('Meses com mais serviços',
-      barras(MESES.map(function (m, i) { return { nome: m, valor: porMes[i], texto: String(porMes[i]) }; }), 'Sem serviços neste ano.'),
-      doAno.length + ' serviços em ' + ano + '.'));
-
-    /* --- Tipos de serviço mais pedidos --- */
-    const tipos = {};
-    doAno.forEach(function (s) {
-      const t = tipos[s.tipo] || (tipos[s.tipo] = { n: 0, valor: 0 });
-      t.n++; t.valor += s.valor || 0;
-    });
-    const listaTipos = Object.keys(tipos).map(function (k) { return { nome: k, n: tipos[k].n, valor: tipos[k].valor }; })
-      .sort(function (a, b) { return b.n - a.n || b.valor - a.valor; });
-    raiz.appendChild(secao('Serviços mais pedidos',
-      barras(listaTipos.map(function (t) {
-        return { nome: t.nome, valor: t.n, texto: t.n + (admin ? ' · ' + dinheiro(t.valor) : '') };
-      }), 'Sem serviços neste ano.')));
-
-    /* --- Quem ainda deve (administrador) --- */
-    if (admin) {
       const devedores = servicos.filter(function (s) { return s.valor - s.pago > 0; })
-        .sort(function (a, b) { return (b.valor - b.pago) - (a.valor - a.pago); });
-      const lista = U.criar('div', { class: 'rl-barras' });
-      if (!devedores.length) lista.appendChild(vazio('Está tudo pago. 🎉'));
+        .sort(function (x, y) { return (y.valor - y.pago) - (x.valor - x.pago); });
+      raiz.appendChild(titulo('Quanto falta receber', 'Serviços de todos os anos com pagamento em aberto, do maior para o menor.'));
+      const lista = U.criar('div', { class: 'rl-devedores' });
+      if (!devedores.length) lista.appendChild(vazio('Está tudo pago. Nenhum cliente deve nada ao estúdio.'));
       devedores.forEach(function (s) {
         lista.appendChild(U.criar('div', { class: 'rl-divida' }, [
-          U.criar('span', { texto: s.cliente + ' · ' + s.tipo + ' · ' + dataCurta(s.data) }),
-          U.criar('strong', { texto: 'Falta ' + dinheiro(s.valor - s.pago) })
+          U.criar('span', {}, [U.criar('strong', { texto: s.cliente }), document.createTextNode(' · ' + s.tipo + ' · ' + dataCurta(s.data))]),
+          U.criar('strong', { class: 'rl-divida__valor', texto: dinheiro(s.valor - s.pago) })
         ]));
       });
-      raiz.appendChild(secao('Quanto falta receber', lista, 'Serviços de todos os anos com pagamento em aberto.'));
+      raiz.appendChild(lista);
     }
   }
 
